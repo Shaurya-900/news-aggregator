@@ -57,7 +57,8 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
   const rightCards = remainingStories.filter((_, i) => i % 2 === 1);
 
   return (
-    <div className="px-6 sm:px-0" style={{ paddingBottom: "2rem" }}>
+    //removing side padding from phone's , looks too AI-fied with it 
+    <div style={{ padding: "0 0 2rem" }}>
       {/* Mobile Feed Layout */}
       <div
         className="flex flex-col gap-5 sm:hidden"

@@ -65,42 +65,35 @@ export function NewsCard({
         href={article.url}
         target="_blank"
         rel="noopener noreferrer"
+        // px-4 on mobile gives the text breathing room from the screen edge;
+        // sm:px-0 removes it on desktop, where the column layout already spaces
+        // things out. The image cancels this padding (below) to stay full-bleed.
+        className="px-4 sm:px-0"
         style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}
       >
-
         {article.image && (
           <div
+            className="-mx-4 sm:mx-0 group-hover:shadow-[0_12px_24px_rgba(15,27,61,0.22)] group-hover:-translate-y-1"
             style={{
-              width: "100%",
-              aspectRatio: "3/2",
-              transition:
-                "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
+              aspectRatio: "16/9",
+              overflow: "hidden",
               borderRadius: "2px",
+              backgroundColor: "#dbe2f0",
             }}
-            className="group-hover:shadow-[0_12px_24px_rgba(15,27,61,0.22)] group-hover:-translate-y-1"
           >
-            <div
+            <img
+              src={article.image}
+              alt={article.title}
+              loading="lazy"
               style={{
                 width: "100%",
                 height: "100%",
-                overflow: "hidden",
-                backgroundColor: "#dbe2f0",
-                borderRadius: "2px",
+                objectFit: "cover",
+                objectPosition: "center",
+                transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-            >
-              <img
-                src={article.image}
-                alt=""
-                loading="lazy"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
-                }}
-                className="group-hover:scale-[1.04]"
-              />
-            </div>
+              className="group-hover:scale-[1.04]"
+            />
           </div>
         )}
 
@@ -120,7 +113,10 @@ export function NewsCard({
           <span style={{ color: "rgba(15, 27, 61, 0.4)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "rgba(15, 27, 61, 0.6)" }}
+            style={{
+              fontFamily: "'Newsreader', Georgia, serif",
+              color: "rgba(15, 27, 61, 0.6)",
+            }}
           >
             {formatDate(article.published_date)}
           </time>
@@ -132,7 +128,8 @@ export function NewsCard({
               border: "1px solid #376ff4",
               padding: "1px 6px",
               display: "inline-block",
-              transition: "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
+              transition:
+                "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
             }}
             className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
           >
@@ -146,15 +143,17 @@ export function NewsCard({
             margin: 0,
             fontWeight: featured ? 800 : 700,
             letterSpacing: featured ? "-0.01em" : "normal",
-            transition:
-              "color 0.25s ease, text-decoration-color 0.25s ease",
+            transition: "color 0.25s ease, text-decoration-color 0.25s ease",
           }}
           className={`${headlineClass} underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:decoration-[#0f1b3d]`}
         >
           {article.title}
         </h3>
 
-        <p style={{ color: "rgba(15, 27, 61, 0.8)", margin: 0 }} className={summaryClass}>
+        <p
+          style={{ color: "rgba(15, 27, 61, 0.8)", margin: 0 }}
+          className={summaryClass}
+        >
           {dropcap && article.summary ? (
             <>
               <span
