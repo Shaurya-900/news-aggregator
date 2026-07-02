@@ -19,7 +19,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-[#faf8f4] font-sans text-[#3D2412] antialiased">
+      <body className="min-h-screen bg-[#f5f7fc] font-sans text-[#0f1b3d] antialiased">
         {children}
       </body>
     </html>
