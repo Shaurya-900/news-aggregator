@@ -68,8 +68,8 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
 
   return (
     <div
-      className="relative border border-black overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(61,36,18,0.3)]"
-      style={{ background: "#3D2412", minHeight: "200px" }}
+      className="relative border border-[#0f1b3d] overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(15,27,61,0.3)]"
+      style={{ background: "#0f1b3d", minHeight: "200px" }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
@@ -79,7 +79,7 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
       {/* top label bar */}
       <div
         className="flex items-center justify-between px-6 py-3 border-b border-white/20"
-        style={{ fontFamily: "'IM Fell English', serif" }}
+        style={{ fontFamily: "'Newsreader', Georgia, serif" }}
       >
         <span className="text-[10px] tracking-[0.2em] uppercase text-white/60">
           Editor's Picks
@@ -90,8 +90,8 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
               key={i}
               onClick={() => setCurrent(i)}
               className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current
-                  ? "bg-[#b8916a] scale-125"
-                  : "bg-white/30 hover:bg-[#b8916a] hover:scale-120 cursor-pointer"
+                  ? "bg-[#376ff4] scale-125"
+                  : "bg-white/30 hover:bg-[#376ff4] hover:scale-120 cursor-pointer"
                 }`}
             />
           ))}
@@ -116,15 +116,15 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
         >
           <div
             className="text-[10px] tracking-[0.15em] uppercase text-white/60 mb-2"
-            style={{ fontFamily: "'IM Fell English', serif" }}
+            style={{ fontFamily: "'Newsreader', Georgia, serif" }}
           >
             {article.source} · {formatDate(article.published_date)} ·{" "}
             {article.category}
           </div>
 
           <h3
-            className="text-base font-bold leading-snug text-white mb-2 group-hover:text-[#b8916a] transition-colors"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            className="text-base font-bold leading-snug text-white mb-2 group-hover:text-[#376ff4] transition-colors"
+            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
           >
             {article.title}
           </h3>
@@ -134,8 +134,8 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
           </p>
 
           <div
-            className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-white/70 group-hover:text-[#b8916a] transition-colors mt-auto read-story-link-dark"
-            style={{ fontFamily: "'IM Fell English', serif" }}
+            className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-white/70 group-hover:text-[#376ff4] transition-colors mt-auto read-story-link-dark"
+            style={{ fontFamily: "'Newsreader', Georgia, serif" }}
           >
             Read full story
             <ArrowIcon className="h-3 w-3 rotate-180 transition-transform duration-300 group-hover:translate-x-1" />

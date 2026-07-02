@@ -12,14 +12,14 @@ interface FeedLayoutProps {
 }
 
 const SECTION_LABEL: React.CSSProperties = {
-  fontFamily: "'IM Fell English', serif",
+  fontFamily: "'Newsreader', Georgia, serif",
   fontSize: "10px",
   letterSpacing: "0.1em",
   textTransform: "uppercase",
-  color: "#3D2412",
+  color: "#0f1b3d",
   marginBottom: "0.85rem",
   paddingBottom: "0.5rem",
-  borderBottom: "1px solid rgba(61,36,18,0.18)",
+  borderBottom: "1px solid rgba(15,27,61,0.18)",
   display: "block",
 };
 
@@ -39,9 +39,9 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       >
         <p
           style={{
-            fontFamily: "'IM Fell English', serif",
+            fontFamily: "'Newsreader', Georgia, serif",
             fontSize: "13px",
-            color: "rgba(61, 36, 18, 0.6)",
+            color: "rgba(15, 27, 61, 0.6)",
             fontStyle: "italic",
           }}
         >
@@ -73,7 +73,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
               {index > 0 && index % 3 === 0 && <DidYouKnowStrip />}
               <div
                 style={{
-                  borderTop: "1px solid rgba(61,36,18,0.15)",
+                  borderTop: "1px solid rgba(15,27,61,0.15)",
                   paddingTop: "1rem",
                 }}
               >
@@ -87,7 +87,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       {/* Desktop Editorial Layout Grid */}
       <div
         className="hidden sm:flex gap-0"
-        style={{ borderTop: "1px solid rgba(61,36,18,0.2)" }}
+        style={{ borderTop: "1px solid rgba(15,27,61,0.2)" }}
       >
         {/* Sidebar — More Stories */}
         <aside
@@ -95,8 +95,8 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
             width: "24%",
             flexShrink: 0,
             padding: "1.25rem 1.5rem 1.25rem 1.5rem",
-            borderRight: "3px double #3D2412",
-            backgroundColor: "#f5f0e8",
+            borderRight: "3px double #0f1b3d",
+            backgroundColor: "#e9eef8",
             zIndex: 10,
           }}
         >
@@ -128,7 +128,12 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
               }}
             >
               {firstCard && (
-                <NewsCard key={firstCard.id} article={firstCard} index={0} />
+                <NewsCard
+                  key={firstCard.id}
+                  article={firstCard}
+                  index={0}
+                  dropcap
+                />
               )}
               <AnimatePresence mode="popLayout">
                 {leftCards.map((article, index) => {
@@ -143,7 +148,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                       }}
                     >
                       {showDyk && <DidYouKnowStrip />}
-                      <NewsCard article={article} index={index + 1} />
+                      <NewsCard article={article} index={index + 1} dropcap />
                     </div>
                   );
                 })}
@@ -176,7 +181,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                       }}
                     >
                       {showDyk && <DidYouKnowStrip />}
-                      <NewsCard article={article} index={index + 2} />
+                      <NewsCard article={article} index={index + 2} dropcap />
                     </div>
                   );
                 })}

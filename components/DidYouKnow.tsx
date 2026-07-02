@@ -80,15 +80,15 @@ export function DidYouKnowStrip() {
 
   return (
     <div
-      className="relative border border-black overflow-hidden flex flex-col group"
-      style={{ background: "#3D2412", minHeight: "200px" }}
+      className="relative border border-[#0f1b3d] overflow-hidden flex flex-col group"
+      style={{ background: "#0f1b3d", minHeight: "200px" }}
       {...hoverHandlers}
       {...clickHandler}
     >
       {/* top label bar */}
       <div
-        className="flex items-center justify-between px-6 py-3 border-b border-white/20 w-100"
-        style={{ fontFamily: "'IM Fell English', serif" }}
+        className="flex items-center justify-between px-6 py-3 border-b border-white/20"
+        style={{ fontFamily: "'Newsreader', Georgia, serif" }}
       >
         <span className="text-[10px] tracking-[0.2em] uppercase text-white/60">
           Did You Know
@@ -102,8 +102,8 @@ export function DidYouKnowStrip() {
                 setCurrent(i);
               }}
               className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current
-                ? "bg-[#b8916a] scale-125"
-                : "bg-white/40 hover:bg-[#b8916a] hover:scale-120 cursor-pointer"
+                ? "bg-[#376ff4] scale-125"
+                : "bg-white/40 hover:bg-[#376ff4] hover:scale-120 cursor-pointer"
                 }`}
             />
           ))}
@@ -126,7 +126,7 @@ export function DidYouKnowStrip() {
           {/* Default changed from text-white/60 to text-white/85 for a whiter baseline */}
           <h3
             className="text-base font-bold leading-snug text-white/85 transition-colors duration-300 ease-in-out group-hover:text-white"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
           >
             {fact}
           </h3>
