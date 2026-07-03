@@ -20,8 +20,14 @@ async function fetchFacts(): Promise<string[]> {
   }
 }
 
+/** Unbiased Fisher–Yates shuffle, then take the first n. */
 function pickRandom<T>(arr: T[], n: number): T[] {
-  return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
 }
 
 let cachedFacts: string[] | null = null;
@@ -38,10 +44,18 @@ export function DidYouKnowStrip() {
   const [facts, setFacts] = useState<string[]>([]);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     getSharedFacts().then((picked) => setFacts(picked));
+  }, []);
+
+  useEffect(() => {
+    // Detect touch/no-hover devices once on mount
+    const touchCapable =
+      window.matchMedia("(hover: none)").matches || "ontouchstart" in window;
+    setIsTouch(touchCapable);
   }, []);
 
   // 3-second auto-advance matching the structural logic of FeaturedTextPanel
@@ -59,32 +73,49 @@ export function DidYouKnowStrip() {
 
   const fact = facts[current];
 
+  // On touch devices: tap toggles pause/resume, no hover handlers.
+  // On non-touch (laptop/desktop): hover pauses, leaving resumes, click does nothing extra.
+  const hoverHandlers = isTouch
+    ? {}
+    : {
+      onMouseEnter: () => setPaused(true),
+      onMouseLeave: () => setPaused(false),
+    };
+
+  const clickHandler = isTouch ? { onClick: () => setPaused((p) => !p) } : {};
+
   return (
     <div
-      className="relative border border-black overflow-hidden flex flex-col group"
-      style={{ background: "#3b2a1a", minHeight: "200px" }}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="relative overflow-hidden flex flex-col group"
+      style={{
+        background: "var(--panel)",
+        border: "1px solid var(--panel-border)",
+        borderRadius: "10px",
+        minHeight: "200px",
+      }}
+      {...hoverHandlers}
+      {...clickHandler}
     >
       {/* top label bar */}
       <div
-        className="flex items-center justify-between px-4 py-2 border-b border-white/20"
-        style={{ fontFamily: "'IM Fell English', serif" }}
+        className="flex items-center justify-between px-6 py-3 border-b border-white/20"
+        style={{ fontFamily: "'Newsreader', Georgia, serif" }}
       >
         <span className="text-[10px] tracking-[0.2em] uppercase text-white/60">
-          Did You Know{" "}
-          {paused && <span className="ml-2 text-white/30">— paused</span>}
+          Did You Know
         </span>
         <div className="flex gap-1.5">
           {facts.slice(0, 8).map((_, i) => (
             <button
               key={i}
-              onClick={() => setCurrent(i)}
-              className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-                i === current
-                  ? "bg-white/90 scale-125"
-                  : "bg-white/25 hover:bg-white/50"
-              }`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrent(i);
+              }}
+              className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current
+                ? "bg-[#376ff4] scale-125"
+                : "bg-white/40 hover:bg-[#376ff4] hover:scale-120 cursor-pointer"
+                }`}
             />
           ))}
         </div>
@@ -94,19 +125,19 @@ export function DidYouKnowStrip() {
       <AnimatePresence mode="wait">
         <motion.div
           key={current}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{
             opacity: 1,
             y: 0,
-            transition: { duration: 0.35, ease: "easeOut" },
+            transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
           }}
-          exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
-          className="flex flex-col flex-1 px-6 justify-center items-center text-center"
+          exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
+          className="flex flex-col flex-1 px-6 py-4 justify-center items-center text-center"
         >
-          {/* Default changed from text-white/90 to text-white/60 for a deeper grey baseline */}
+          {/* Default changed from text-white/60 to text-white/85 for a whiter baseline */}
           <h3
-            className="text-base font-bold leading-snug text-white/60 transition-colors duration-300 ease-in-out group-hover:text-white"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            className="text-base font-bold leading-snug text-white/85 transition-colors duration-300 ease-in-out group-hover:text-white"
+            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
           >
             {fact}
           </h3>

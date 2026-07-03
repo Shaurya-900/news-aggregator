@@ -6,6 +6,9 @@ import type { Article } from "@/lib/types";
 interface NewsCardProps {
   article: Article;
   index: number;
+  featured?: boolean;
+  /** Top Stories articles get a newspaper-style drop cap on the summary. */
+  dropcap?: boolean;
 }
 
 function formatDate(iso: string): string {
@@ -18,23 +21,48 @@ function formatDate(iso: string): string {
   });
 }
 
-export function NewsCard({ article, index }: NewsCardProps) {
+export function NewsCard({
+  article,
+  index,
+  featured = false,
+  dropcap = false,
+}: NewsCardProps) {
+  const headlineClass = featured
+    ? "text-2xl sm:text-3xl leading-[1.1] text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-3"
+    : "text-base font-bold leading-snug text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-2";
+
+  const summaryBase = featured
+    ? "text-sm leading-relaxed"
+    : "text-xs leading-relaxed";
+  // Only drop-cap summaries that open with a letter/digit — a giant floated
+  // quotation mark or dash reads as a rendering glitch, not typography.
+  const showDropcap = dropcap && /^[A-Za-z0-9]/.test(article.summary ?? "");
+  // Drop-capped summaries render as a plain block (no line-clamp) so the
+  // floated first letter can wrap text around it.
+  const summaryClass = showDropcap
+    ? summaryBase
+    : `${summaryBase} ${featured ? "line-clamp-3" : "line-clamp-2"}`;
+
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{
         opacity: 1,
         y: 0,
-        transition: { delay: index * 0.045, duration: 0.35, ease: "easeOut" },
+        transition: { delay: index * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
       }}
-      exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+      exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
       style={{
-        borderBottom: "1px solid rgba(26,18,8,0.12)",
-        paddingBottom: "1.1rem",
-        marginBottom: "1.1rem",
+        borderBottom: "1px solid var(--rule)",
+        padding: "0.8rem",
+        paddingBottom: "1.2rem",
+        marginBottom: "1.2rem",
+        transition:
+          "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
+        willChange: "transform",
       }}
-      className="group"
+      className="group hover:-translate-y-[2px] hover:shadow-[0_10px_28px_rgba(15,27,61,0.12)] cursor-pointer"
     >
       <a
         href={article.url}
@@ -48,126 +76,121 @@ export function NewsCard({ article, index }: NewsCardProps) {
       >
         {article.image && (
           <div
-            // -mx-4 on mobile bleeds the image back out to the full screen width
-            // (cancelling the <a>'s px-4); sm:mx-0 leaves desktop untouched.
-            className="-mx-4 sm:mx-0"
+            className="-mx-4 sm:mx-0 group-hover:shadow-[0_12px_24px_rgba(15,27,61,0.22)] group-hover:-translate-y-1"
             style={{
-              // Most RSS thumbnails arrive at ~16:9, so matching the box to that
-              // ratio means `cover` barely crops them — far less "cut off" than
-              // the old 3:2 box, which lopped the sides off every wide image.
-              // width is auto (not 100%) so the negative margin can expand it.
               aspectRatio: "16/9",
               overflow: "hidden",
-              backgroundColor: "#e8e0d0",
+              borderRadius: "6px",
+              backgroundColor: "var(--card-bg)",
+              transition:
+                "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
             <img
               src={article.image}
               alt={article.title}
               loading="lazy"
+              referrerPolicy="no-referrer"
               style={{
                 width: "100%",
                 height: "100%",
                 objectFit: "cover",
                 objectPosition: "center",
-                transition: "transform 0.5s ease",
+                transition: "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
-              className="group-hover:scale-[1.03]"
+              className="group-hover:scale-[1.04]"
             />
           </div>
         )}
 
-        {/* Meta */}
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <div
+          style={{ display: "flex", alignItems: "center", gap: "6px" }}
+          className="text-[10px] tracking-[0.15em] uppercase"
+        >
           <span
             style={{
-              fontFamily: "'IM Fell English', serif",
-              fontSize: "10px",
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "#c9a87c",
+              fontFamily: "'Newsreader', Georgia, serif",
+              color: "var(--ink-60)",
               fontWeight: 700,
             }}
           >
             {article.source}
           </span>
-          <span style={{ color: "#a8836a", fontSize: "10px" }}>·</span>
+          <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{
-              fontFamily: "'IM Fell English', serif",
-              fontSize: "10px",
-              color: "#6b5a3e",
-              fontStyle: "italic",
-            }}
+            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
-          <span style={{ color: "#a8836a", fontSize: "10px" }}>·</span>
+          <span style={{ color: "var(--ink-40)" }}>·</span>
           <span
             style={{
-              fontFamily: "'IM Fell English', serif",
-              fontSize: "10px",
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              color: "#6b5a3e",
+              fontFamily: "'Newsreader', Georgia, serif",
+              color: "#376ff4",
+              border: "1px solid #376ff4",
+              padding: "1px 6px",
+              display: "inline-block",
+              transition:
+                "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
             }}
+            className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
           >
             {article.category}
           </span>
         </div>
 
-        {/* Headline */}
         <h3
-          onMouseEnter={(e) => {
-            e.currentTarget.style.textDecoration = "underline";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.textDecoration = "none";
-          }}
           style={{
-            fontFamily: "'Playfair Display', serif",
-            fontSize: "1.05rem",
-            fontWeight: 700,
-            lineHeight: 1.35,
-            color: "#1a1208",
+            fontFamily: "'Fraunces', Georgia, serif",
             margin: 0,
-            transition: "color 0.2s",
+            fontWeight: featured ? 800 : 700,
+            letterSpacing: featured ? "-0.01em" : "normal",
+            transition: "color 0.25s ease, text-decoration-color 0.25s ease",
           }}
-          className="group-hover:text-[#c9a87c] line-clamp-2"
+          className={`${headlineClass} underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:decoration-[color:var(--ink)]`}
         >
           {article.title}
         </h3>
 
-        {/* Summary */}
-        <p
-          style={{
-            fontFamily: "'IM Fell English', serif",
-            fontSize: "12.5px",
-            lineHeight: 1.65,
-            color: "#4a3f2f",
-            margin: 0,
-            fontStyle: "italic",
-          }}
-          className="line-clamp-2"
-        >
-          {article.summary}
+        <p style={{ color: "var(--ink-80)", margin: 0 }} className={summaryClass}>
+          {showDropcap && article.summary ? (
+            <>
+              <span
+                aria-hidden="true"
+                style={{
+                  // Floated 2-line drop cap. Box height (font-size × line-height)
+                  // ≈ 2 body lines so exactly two lines wrap beside it; margin-top
+                  // nudges the cap-top onto the first line and baseline onto line 2.
+                  float: "left",
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontWeight: 800,
+                  fontSize: "3.35em",
+                  lineHeight: 0.97,
+                  marginTop: "-0.04em",
+                  marginRight: "0.1em",
+                  color: "#376ff4",
+                }}
+              >
+                {article.summary.charAt(0)}
+              </span>
+              {article.summary.slice(1)}
+            </>
+          ) : (
+            article.summary
+          )}
         </p>
 
-        {/* Read link */}
         <span
           style={{
-            fontFamily: "'IM Fell English', serif",
-            fontSize: "10px",
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: "#a8836a",
+            fontFamily: "'Newsreader', Georgia, serif",
+            color: "var(--ink-70)",
+            fontWeight: "bold",
             display: "flex",
             alignItems: "center",
             gap: "4px",
-            transition: "color 0.2s",
           }}
-          className="group-hover:text-[#1a1208]"
+          className="text-[10px] uppercase tracking-widest read-story-link-light"
         >
           Read full story
           <span

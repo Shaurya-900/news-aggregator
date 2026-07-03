@@ -12,14 +12,14 @@ interface FeedLayoutProps {
 }
 
 const SECTION_LABEL: React.CSSProperties = {
-  fontFamily: "'IM Fell English', serif",
+  fontFamily: "'Newsreader', Georgia, serif",
   fontSize: "10px",
-  letterSpacing: "0.2em",
+  letterSpacing: "0.1em",
   textTransform: "uppercase",
-  color: "#6b5a3e",
+  color: "var(--ink)",
   marginBottom: "0.85rem",
   paddingBottom: "0.5rem",
-  borderBottom: "1px solid rgba(26,18,8,0.18)",
+  borderBottom: "1px solid var(--rule-strong)",
   display: "block",
 };
 
@@ -39,9 +39,9 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       >
         <p
           style={{
-            fontFamily: "'IM Fell English', serif",
+            fontFamily: "'Newsreader', Georgia, serif",
             fontSize: "13px",
-            color: "#a8836a",
+            color: "var(--ink-60)",
             fontStyle: "italic",
           }}
         >
@@ -57,8 +57,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
   const rightCards = remainingStories.filter((_, i) => i % 2 === 1);
 
   return (
-    // No side padding here — the page's <main> owns the left/right gutter so the
-    // feed lines up with the header. Only keep bottom spacing.
+    //removing side padding from phone's , looks too AI-fied with it 
     <div style={{ padding: "0 0 2rem" }}>
       {/* Mobile Feed Layout */}
       <div
@@ -75,7 +74,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
               {index > 0 && index % 3 === 0 && <DidYouKnowStrip />}
               <div
                 style={{
-                  borderTop: "1px solid rgba(26,18,8,0.15)",
+                  borderTop: "1px solid var(--rule)",
                   paddingTop: "1rem",
                 }}
               >
@@ -89,20 +88,17 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       {/* Desktop Editorial Layout Grid */}
       <div
         className="hidden sm:flex gap-0"
-        style={{ borderTop: "1px solid rgba(26,18,8,0.2)" }}
+        style={{ borderTop: "1px solid var(--rule-strong)" }}
       >
         {/* Sidebar — More Stories */}
         <aside
           style={{
             width: "24%",
             flexShrink: 0,
-            // The beige background stays flush to the screen edge (the aside
-            // itself starts at x=0), but the 1.25rem left padding insets the
-            // TEXT so it isn't tight against the edge — and lines up with the
-            // logo, which has the same 1.25rem inset in the header.
-            padding: "1.25rem",
-            borderRight: "3px double rgba(26,18,8,0.25)",
-            backgroundColor: "#f5f0e8",
+            padding: "1.25rem 1.5rem 1.25rem 1.5rem",
+            borderRight: "1px solid var(--rule-strong)",
+            backgroundColor: "var(--paper-deep)",
+            zIndex: 10,
           }}
         >
           <span style={SECTION_LABEL}>More Stories</span>
@@ -115,12 +111,12 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
 
         {/* Main Content */}
         <main
-          style={{ flex: 1, padding: "1.25rem 0 1.25rem 1.25rem", minWidth: 0 }}
+          style={{ flex: 1, padding: "1.25rem 1.5rem 1.25rem 1.25rem", minWidth: 0 }}
         >
           <span style={SECTION_LABEL}>Top Stories</span>
 
           <div
-            style={{ display: "flex", gap: "1.5rem", alignItems: "flex-start" }}
+            style={{ display: "flex", gap: "2rem", alignItems: "flex-start" }}
           >
             {/* Left Column (55%) */}
             <div
@@ -128,12 +124,17 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                 width: "55%",
                 display: "flex",
                 flexDirection: "column",
-                gap: "1.5rem",
+                gap: "2rem",
                 minWidth: 0,
               }}
             >
               {firstCard && (
-                <NewsCard key={firstCard.id} article={firstCard} index={0} />
+                <NewsCard
+                  key={firstCard.id}
+                  article={firstCard}
+                  index={0}
+                  dropcap
+                />
               )}
               <AnimatePresence mode="popLayout">
                 {leftCards.map((article, index) => {
@@ -144,11 +145,11 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                       style={{
                         display: "flex",
                         flexDirection: "column",
-                        gap: "1.5rem",
+                        gap: "2rem",
                       }}
                     >
                       {showDyk && <DidYouKnowStrip />}
-                      <NewsCard article={article} index={index + 1} />
+                      <NewsCard article={article} index={index + 1} dropcap />
                     </div>
                   );
                 })}
@@ -161,7 +162,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                 width: "45%",
                 display: "flex",
                 flexDirection: "column",
-                gap: "1.5rem",
+                gap: "2rem",
                 minWidth: 0,
               }}
             >
@@ -177,11 +178,11 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
                       style={{
                         display: "flex",
                         flexDirection: "column",
-                        gap: "1.5rem",
+                        gap: "2rem",
                       }}
                     >
                       {showDyk && <DidYouKnowStrip />}
-                      <NewsCard article={article} index={index + 2} />
+                      <NewsCard article={article} index={index + 2} dropcap />
                     </div>
                   );
                 })}

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ECellLogo } from "./ECellLogo";
+import { ThemeToggle } from "./ThemeToggle";
 import { Search, X } from "lucide-react";
 
 interface GlassHeaderProps {
@@ -13,13 +14,6 @@ interface GlassHeaderProps {
 
 const SECTIONS = ["All", "Funding", "AI", "Web3"];
 
-// One shared container for the header CONTENT rows (logo, masthead, nav). It has
-// a small side inset (px-5 → 1.25rem) so text doesn't feel tight against the
-// screen edge. The horizontal rules are kept separate and full-bleed, so the
-// LINES still run edge-to-edge while the content (logo etc.) is inset to line up
-// with the "More Stories" text (whose aside also pads its text by 1.25rem).
-const ROW = "w-full px-5";
-
 export function GlassHeader({
   query,
   onQueryChange,
@@ -28,105 +22,176 @@ export function GlassHeader({
 }: GlassHeaderProps) {
   return (
     <header
-      style={{ backgroundColor: "#faf8f3", borderBottom: "none" }}
+      style={{ backgroundColor: "var(--paper)", borderBottom: "none" }}
       className="sticky top-0 z-50"
     >
       <link
-        href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=IM+Fell+English:ital@0;1&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Pinyon+Script&family=Parisienne&family=Playfair+Display:wght@700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
         rel="stylesheet"
       />
 
-      {/* Meta bar — a 3-column grid (1fr | auto | 1fr) so the middle text is
-          truly centered on the page, independent of the logo/date widths.
-          Explicit column placement keeps the logo left and date right even on
-          mobile, where the centered text is hidden. */}
+      {/* Top rule — soft hairline */}
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
+
+      {/* Meta bar */}
       <div
-        className={ROW}
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr auto 1fr",
-          alignItems: "center",
-          paddingBlock: "6px",
-        }}
+        className="w-full flex justify-between items-center px-6"
+        style={{ padding: "9px 1.5rem" }}
       >
-        <div style={{ gridColumn: 1, justifySelf: "start" }}>
+        <div
+          className="flex items-center hidden sm:flex"
+          style={{ width: "220px" }}
+        >
           <ECellLogo className="h-7 w-auto opacity-80" />
         </div>
+
         <span
           style={{
-            gridColumn: 2,
-            justifySelf: "center",
-            fontFamily: "'IM Fell English', serif",
+            fontFamily: "'Fraunces', Georgia, serif",
             fontSize: "10px",
             letterSpacing: "0.18em",
             textTransform: "uppercase",
-            color: "#6b5a3e",
-            fontStyle: "italic",
+            color: "var(--ink-60)",
+            flex: 1,
+            textAlign: "center",
           }}
           className="hidden sm:block"
         >
           Shiv Nadar University · E-Cell
         </span>
-        <span
-          suppressHydrationWarning
-          style={{
-            gridColumn: 3,
-            justifySelf: "end",
-            fontFamily: "'IM Fell English', serif",
-            fontSize: "10px",
-            letterSpacing: "0.12em",
-            color: "#6b5a3e",
-            fontStyle: "italic",
-          }}
+
+        <div
+          className="hidden sm:flex items-center justify-end gap-3"
+          style={{ width: "220px" }}
         >
-          {new Date().toLocaleDateString("en-IN", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
-        </span>
+          <span
+            suppressHydrationWarning
+            style={{
+              fontFamily: "'Fraunces', Georgia, serif",
+              fontSize: "10px",
+              letterSpacing: "0.12em",
+              color: "var(--ink-60)",
+            }}
+          >
+            {new Date().toLocaleDateString("en-IN", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </span>
+          <ThemeToggle />
+        </div>
+
+        {/* Mobile-only fallback: logo + date inline, no eyebrow text */}
+        <div className="flex sm:hidden items-center justify-between w-full">
+          <ECellLogo className="h-7 w-auto opacity-80" />
+          <div className="flex items-center gap-3">
+            <span
+              suppressHydrationWarning
+              style={{
+                fontFamily: "'Fraunces', Georgia, serif",
+                fontSize: "10px",
+                letterSpacing: "0.12em",
+                color: "var(--ink-60)",
+              }}
+            >
+              {new Date().toLocaleDateString("en-IN", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+            <ThemeToggle />
+          </div>
+        </div>
       </div>
 
-      {/* Thin rule (full-bleed) */}
-      <div className="w-full">
-        <div style={{ borderTop: "1px solid #1a1208" }} />
-      </div>
+      {/* Thin rule */}
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
 
       {/* Masthead + search */}
       <div
-        className={`${ROW} flex items-center justify-between`}
-        style={{ paddingBlock: "10px" }}
+        className="w-full flex items-center justify-between px-6"
+        style={{ padding: "22px 1.5rem" }}
       >
         <div className="hidden sm:block" style={{ width: "220px" }} />
 
         <h1
           style={{
-            fontFamily: "'UnifrakturMaguntia', cursive",
-            fontSize: "clamp(2rem, 4vw, 3.4rem)",
-            color: "#1a1208",
-            letterSpacing: "0.02em",
+            color: "var(--ink)",
+            fontSize: "clamp(1.6rem, 3.3vw, 2.6rem)",
             lineHeight: 1,
             textAlign: "center",
             flex: 1,
+            whiteSpace: "nowrap",
           }}
         >
-          E-Cell Newsletter
+          {/* "E-Cell" elegant serif + "Gazette" delicate script with swoosh */}
+          <span
+            style={{
+              fontFamily: "'Cormorant Garamond', Georgia, serif",
+              fontWeight: 600,
+              letterSpacing: "0.01em",
+            }}
+          >
+            E-Cell
+          </span>
+          <span
+            style={{
+              position: "relative",
+              display: "inline-block",
+              marginLeft: "0.3em",
+              transform: "translateY(0.08em)",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "'Pinyon Script', cursive",
+                fontSize: "1.95em",
+                color: "#376ff4",
+                lineHeight: 1,
+              }}
+            >
+              Gazette
+            </span>
+            <svg
+              viewBox="0 0 200 12"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                left: "-3%",
+                bottom: "-0.02em",
+                width: "106%",
+                height: "0.3em",
+                overflow: "visible",
+              }}
+              fill="none"
+            >
+              <path
+                d="M3 8 C46 3 96 3 138 6 C164 8 184 7 197 3"
+                stroke="#376ff4"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
         </h1>
 
         {/* Search */}
         <div
-          className="hidden sm:flex items-center gap-2"
+          className="hidden sm:flex items-center gap-2 hover:border-[#376ff4] focus-within:border-[#376ff4] focus-within:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:shadow-[0_2px_6px_rgba(55,111,244,0.1)] focus-within:-translate-y-[1.5px] transition-all duration-200"
           style={{
             width: "220px",
-            border: "1px solid #c9a87c",
+            border: "1px solid rgba(55, 111, 244, 0.6)",
             borderRadius: "2px",
             padding: "5px 12px",
-            backgroundColor: "#faf8f3",
+            backgroundColor: "var(--paper)",
           }}
         >
           <Search
-            style={{ width: 14, height: 14, color: "#a8836a", flexShrink: 0 }}
+            style={{ width: 14, height: 14, color: "var(--ink-60)", flexShrink: 0 }}
           />
           <input
             type="text"
@@ -140,9 +205,9 @@ export function GlassHeader({
               background: "transparent",
               border: "none",
               outline: "none",
-              fontFamily: "'IM Fell English', serif",
+              fontFamily: "'Newsreader', Georgia, serif",
               fontSize: "12px",
-              color: "#1a1208",
+              color: "var(--ink)",
               width: "100%",
             }}
           />
@@ -157,7 +222,7 @@ export function GlassHeader({
                 exit={{ opacity: 0, scale: 0.8 }}
                 transition={{ duration: 0.15 }}
                 style={{
-                  color: "#a8836a",
+                  color: "#376ff4",
                   background: "none",
                   border: "none",
                   cursor: "pointer",
@@ -176,12 +241,10 @@ export function GlassHeader({
             el?.classList.toggle("hidden");
             el?.querySelector("input")?.focus();
           }}
-          className="sm:hidden"
+          className="sm:hidden text-[color:var(--ink-70)] hover:text-[#376ff4] transition-colors duration-200 cursor-pointer"
           style={{
-            color: "#6b5a3e",
             background: "none",
             border: "none",
-            cursor: "pointer",
           }}
         >
           <Search style={{ width: 18, height: 18 }} />
@@ -189,18 +252,19 @@ export function GlassHeader({
       </div>
 
       {/* Mobile search bar */}
-      <div id="mobile-search" className={`${ROW} hidden sm:hidden pb-2`}>
+      <div id="mobile-search" className="hidden sm:hidden px-6 pb-2">
         <div
+          className="hover:border-[#376ff4] focus-within:border-[#376ff4] focus-within:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:shadow-[0_2px_6px_rgba(55,111,244,0.1)] focus-within:-translate-y-[1.5px] transition-all duration-200"
           style={{
             display: "flex",
             alignItems: "center",
             gap: 8,
-            border: "1px solid #c9a87c",
+            border: "1px solid rgba(55, 111, 244, 0.6)",
             borderRadius: 2,
             padding: "5px 12px",
           }}
         >
-          <Search style={{ width: 14, height: 14, color: "#a8836a" }} />
+          <Search style={{ width: 14, height: 14, color: "var(--ink-60)" }} />
           <input
             type="text"
             value={query}
@@ -210,63 +274,57 @@ export function GlassHeader({
               background: "transparent",
               border: "none",
               outline: "none",
-              fontFamily: "'IM Fell English', serif",
+              fontFamily: "'Newsreader', Georgia, serif",
               fontSize: "12px",
-              color: "#1a1208",
+              color: "var(--ink)",
               width: "100%",
             }}
           />
         </div>
       </div>
 
-      {/* Thin rule (full-bleed) */}
-      <div className="w-full">
-        <div style={{ borderTop: "1px solid #1a1208" }} />
-      </div>
+      {/* Thin rule */}
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
 
       {/* Section nav */}
       <nav
-        className={ROW}
-        style={{ display: "flex", justifyContent: "center", paddingBlock: "5px" }}
+        style={{ display: "flex", justifyContent: "center", padding: "11px 0" }}
       >
         {SECTIONS.map((section, i) => (
           <button
             key={section}
             onClick={() => onCategoryChange?.(section)}
             style={{
-              fontFamily: "'IM Fell English', serif",
+              fontFamily: "'Newsreader', Georgia, serif",
               fontSize: "11px",
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              color: activeCategory === section ? "#1a1208" : "#6b5a3e",
               fontWeight: activeCategory === section ? 700 : 400,
-              textDecoration: activeCategory === section ? "underline" : "none",
-              textUnderlineOffset: "3px",
-              padding: "2px 18px",
-              borderLeft: i === 0 ? "1px solid #1a1208" : "none",
-              borderRight: "1px solid #1a1208",
+              padding: "2px 20px",
+              borderLeft: i === 0 ? "1px solid var(--rule)" : "none",
+              borderRight: "1px solid var(--rule)",
               background: "none",
-              cursor: "pointer",
-              transition: "color 0.2s",
             }}
-            onMouseEnter={(e) => {
-              if (activeCategory !== section)
-                (e.target as HTMLElement).style.color = "#1a1208";
-            }}
-            onMouseLeave={(e) => {
-              if (activeCategory !== section)
-                (e.target as HTMLElement).style.color = "#6b5a3e";
-            }}
+            className={`group cursor-pointer transition-colors duration-200 ${activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
+              }`}
           >
-            {section}
+            <span
+              style={{
+                borderBottom: "1.5px solid",
+                borderColor: activeCategory === section ? "#376ff4" : "transparent",
+                paddingBottom: "2px",
+                transition: "border-color 0.2s ease-out",
+              }}
+              className="group-hover:border-[#376ff4]"
+            >
+              {section}
+            </span>
           </button>
         ))}
       </nav>
 
-      {/* Bottom double rule (full-bleed) */}
-      <div className="w-full">
-        <div style={{ borderTop: "3px double #1a1208" }} />
-      </div>
+      {/* Bottom rule — soft hairline */}
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
     </header>
   );
 }
