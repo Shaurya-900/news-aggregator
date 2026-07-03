@@ -20,8 +20,14 @@ async function fetchFacts(): Promise<string[]> {
   }
 }
 
+/** Unbiased Fisher–Yates shuffle, then take the first n. */
 function pickRandom<T>(arr: T[], n: number): T[] {
-  return [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
 }
 
 let cachedFacts: string[] | null = null;
@@ -80,8 +86,13 @@ export function DidYouKnowStrip() {
 
   return (
     <div
-      className="relative border border-[#0f1b3d] overflow-hidden flex flex-col group"
-      style={{ background: "#0f1b3d", minHeight: "200px" }}
+      className="relative overflow-hidden flex flex-col group"
+      style={{
+        background: "var(--panel)",
+        border: "1px solid var(--panel-border)",
+        borderRadius: "10px",
+        minHeight: "200px",
+      }}
       {...hoverHandlers}
       {...clickHandler}
     >
@@ -114,13 +125,13 @@ export function DidYouKnowStrip() {
       <AnimatePresence mode="wait">
         <motion.div
           key={current}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{
             opacity: 1,
             y: 0,
-            transition: { duration: 0.35, ease: "easeOut" },
+            transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
           }}
-          exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+          exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
           className="flex flex-col flex-1 px-6 py-4 justify-center items-center text-center"
         >
           {/* Default changed from text-white/60 to text-white/85 for a whiter baseline */}

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ECellLogo } from "./ECellLogo";
+import { ThemeToggle } from "./ThemeToggle";
 import { Search, X } from "lucide-react";
 
 interface GlassHeaderProps {
@@ -21,7 +22,7 @@ export function GlassHeader({
 }: GlassHeaderProps) {
   return (
     <header
-      style={{ backgroundColor: "#f5f7fc", borderBottom: "none" }}
+      style={{ backgroundColor: "var(--paper)", borderBottom: "none" }}
       className="sticky top-0 z-50"
     >
       <link
@@ -30,7 +31,7 @@ export function GlassHeader({
       />
 
       {/* Top rule — soft hairline */}
-      <div style={{ borderTop: "1px solid rgba(15,27,61,0.10)", margin: "0" }} />
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
 
       {/* Meta bar */}
       <div
@@ -50,7 +51,7 @@ export function GlassHeader({
             fontSize: "10px",
             letterSpacing: "0.18em",
             textTransform: "uppercase",
-            color: "rgba(15, 27, 61, 0.6)",
+            color: "var(--ink-60)",
             flex: 1,
             textAlign: "center",
           }}
@@ -59,49 +60,55 @@ export function GlassHeader({
           Shiv Nadar University · E-Cell
         </span>
 
-        <span
-          suppressHydrationWarning
-          style={{
-            fontFamily: "'Fraunces', Georgia, serif",
-            fontSize: "10px",
-            letterSpacing: "0.12em",
-            color: "rgba(15, 27, 61, 0.6)",
-            width: "220px",
-            textAlign: "right",
-          }}
-          className="hidden sm:block"
+        <div
+          className="hidden sm:flex items-center justify-end gap-3"
+          style={{ width: "220px" }}
         >
-          {new Date().toLocaleDateString("en-IN", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
-        </span>
-
-        {/* Mobile-only fallback: logo + date inline, no eyebrow text */}
-        <div className="flex sm:hidden items-center justify-between w-full">
-          <ECellLogo className="h-7 w-auto opacity-80" />
           <span
             suppressHydrationWarning
             style={{
               fontFamily: "'Fraunces', Georgia, serif",
               fontSize: "10px",
               letterSpacing: "0.12em",
-              color: "rgba(15, 27, 61, 0.6)",
+              color: "var(--ink-60)",
             }}
           >
             {new Date().toLocaleDateString("en-IN", {
-              weekday: "short",
-              month: "short",
+              weekday: "long",
+              year: "numeric",
+              month: "long",
               day: "numeric",
             })}
           </span>
+          <ThemeToggle />
+        </div>
+
+        {/* Mobile-only fallback: logo + date inline, no eyebrow text */}
+        <div className="flex sm:hidden items-center justify-between w-full">
+          <ECellLogo className="h-7 w-auto opacity-80" />
+          <div className="flex items-center gap-3">
+            <span
+              suppressHydrationWarning
+              style={{
+                fontFamily: "'Fraunces', Georgia, serif",
+                fontSize: "10px",
+                letterSpacing: "0.12em",
+                color: "var(--ink-60)",
+              }}
+            >
+              {new Date().toLocaleDateString("en-IN", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+              })}
+            </span>
+            <ThemeToggle />
+          </div>
         </div>
       </div>
 
       {/* Thin rule */}
-      <div style={{ borderTop: "1px solid rgba(15,27,61,0.08)", margin: "0" }} />
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
 
       {/* Masthead + search */}
       <div
@@ -112,7 +119,7 @@ export function GlassHeader({
 
         <h1
           style={{
-            color: "#0f1b3d",
+            color: "var(--ink)",
             fontSize: "clamp(1.6rem, 3.3vw, 2.6rem)",
             lineHeight: 1,
             textAlign: "center",
@@ -180,11 +187,11 @@ export function GlassHeader({
             border: "1px solid rgba(55, 111, 244, 0.6)",
             borderRadius: "2px",
             padding: "5px 12px",
-            backgroundColor: "#f5f7fc",
+            backgroundColor: "var(--paper)",
           }}
         >
           <Search
-            style={{ width: 14, height: 14, color: "rgba(15, 27, 61, 0.6)", flexShrink: 0 }}
+            style={{ width: 14, height: 14, color: "var(--ink-60)", flexShrink: 0 }}
           />
           <input
             type="text"
@@ -200,7 +207,7 @@ export function GlassHeader({
               outline: "none",
               fontFamily: "'Newsreader', Georgia, serif",
               fontSize: "12px",
-              color: "#0f1b3d",
+              color: "var(--ink)",
               width: "100%",
             }}
           />
@@ -234,7 +241,7 @@ export function GlassHeader({
             el?.classList.toggle("hidden");
             el?.querySelector("input")?.focus();
           }}
-          className="sm:hidden text-[rgba(15,27,61,0.7)] hover:text-[#376ff4] transition-colors duration-200 cursor-pointer"
+          className="sm:hidden text-[color:var(--ink-70)] hover:text-[#376ff4] transition-colors duration-200 cursor-pointer"
           style={{
             background: "none",
             border: "none",
@@ -257,7 +264,7 @@ export function GlassHeader({
             padding: "5px 12px",
           }}
         >
-          <Search style={{ width: 14, height: 14, color: "rgba(15, 27, 61, 0.6)" }} />
+          <Search style={{ width: 14, height: 14, color: "var(--ink-60)" }} />
           <input
             type="text"
             value={query}
@@ -269,7 +276,7 @@ export function GlassHeader({
               outline: "none",
               fontFamily: "'Newsreader', Georgia, serif",
               fontSize: "12px",
-              color: "#0f1b3d",
+              color: "var(--ink)",
               width: "100%",
             }}
           />
@@ -277,7 +284,7 @@ export function GlassHeader({
       </div>
 
       {/* Thin rule */}
-      <div style={{ borderTop: "1px solid rgba(15,27,61,0.08)", margin: "0" }} />
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
 
       {/* Section nav */}
       <nav
@@ -294,11 +301,11 @@ export function GlassHeader({
               textTransform: "uppercase",
               fontWeight: activeCategory === section ? 700 : 400,
               padding: "2px 20px",
-              borderLeft: i === 0 ? "1px solid rgba(15,27,61,0.12)" : "none",
-              borderRight: "1px solid rgba(15,27,61,0.12)",
+              borderLeft: i === 0 ? "1px solid var(--rule)" : "none",
+              borderRight: "1px solid var(--rule)",
               background: "none",
             }}
-            className={`group cursor-pointer transition-colors duration-200 ${activeCategory === section ? "text-[#376ff4]" : "text-[rgba(15,27,61,0.7)] hover:text-[#376ff4]"
+            className={`group cursor-pointer transition-colors duration-200 ${activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
               }`}
           >
             <span
@@ -317,7 +324,7 @@ export function GlassHeader({
       </nav>
 
       {/* Bottom rule — soft hairline */}
-      <div style={{ borderTop: "1px solid rgba(15,27,61,0.10)", margin: "0" }} />
+      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
     </header>
   );
 }

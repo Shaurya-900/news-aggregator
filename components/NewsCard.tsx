@@ -28,30 +28,33 @@ export function NewsCard({
   dropcap = false,
 }: NewsCardProps) {
   const headlineClass = featured
-    ? "text-2xl sm:text-3xl leading-[1.1] text-black group-hover:text-[#0f1b3d] line-clamp-3"
-    : "text-base font-bold leading-snug text-black group-hover:text-[#0f1b3d] line-clamp-2";
+    ? "text-2xl sm:text-3xl leading-[1.1] text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-3"
+    : "text-base font-bold leading-snug text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-2";
 
   const summaryBase = featured
     ? "text-sm leading-relaxed"
     : "text-xs leading-relaxed";
+  // Only drop-cap summaries that open with a letter/digit — a giant floated
+  // quotation mark or dash reads as a rendering glitch, not typography.
+  const showDropcap = dropcap && /^[A-Za-z0-9]/.test(article.summary ?? "");
   // Drop-capped summaries render as a plain block (no line-clamp) so the
   // floated first letter can wrap text around it.
-  const summaryClass = dropcap
+  const summaryClass = showDropcap
     ? summaryBase
     : `${summaryBase} ${featured ? "line-clamp-3" : "line-clamp-2"}`;
 
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{
         opacity: 1,
         y: 0,
-        transition: { delay: index * 0.045, duration: 0.35, ease: "easeOut" },
+        transition: { delay: index * 0.05, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
       }}
-      exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+      exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
       style={{
-        borderBottom: "1px solid rgba(15,27,61,0.12)",
+        borderBottom: "1px solid var(--rule)",
         padding: "0.8rem",
         paddingBottom: "1.2rem",
         marginBottom: "1.2rem",
@@ -77,14 +80,17 @@ export function NewsCard({
             style={{
               aspectRatio: "16/9",
               overflow: "hidden",
-              borderRadius: "2px",
-              backgroundColor: "#dbe2f0",
+              borderRadius: "6px",
+              backgroundColor: "var(--card-bg)",
+              transition:
+                "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
             <img
               src={article.image}
               alt={article.title}
               loading="lazy"
+              referrerPolicy="no-referrer"
               style={{
                 width: "100%",
                 height: "100%",
@@ -104,23 +110,20 @@ export function NewsCard({
           <span
             style={{
               fontFamily: "'Newsreader', Georgia, serif",
-              color: "rgba(15, 27, 61, 0.6)",
+              color: "var(--ink-60)",
               fontWeight: 700,
             }}
           >
             {article.source}
           </span>
-          <span style={{ color: "rgba(15, 27, 61, 0.4)" }}>·</span>
+          <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{
-              fontFamily: "'Newsreader', Georgia, serif",
-              color: "rgba(15, 27, 61, 0.6)",
-            }}
+            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
-          <span style={{ color: "rgba(15, 27, 61, 0.4)" }}>·</span>
+          <span style={{ color: "var(--ink-40)" }}>·</span>
           <span
             style={{
               fontFamily: "'Newsreader', Georgia, serif",
@@ -145,16 +148,13 @@ export function NewsCard({
             letterSpacing: featured ? "-0.01em" : "normal",
             transition: "color 0.25s ease, text-decoration-color 0.25s ease",
           }}
-          className={`${headlineClass} underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:decoration-[#0f1b3d]`}
+          className={`${headlineClass} underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:decoration-[color:var(--ink)]`}
         >
           {article.title}
         </h3>
 
-        <p
-          style={{ color: "rgba(15, 27, 61, 0.8)", margin: 0 }}
-          className={summaryClass}
-        >
-          {dropcap && article.summary ? (
+        <p style={{ color: "var(--ink-80)", margin: 0 }} className={summaryClass}>
+          {showDropcap && article.summary ? (
             <>
               <span
                 aria-hidden="true"
@@ -184,13 +184,13 @@ export function NewsCard({
         <span
           style={{
             fontFamily: "'Newsreader', Georgia, serif",
-            color: "rgba(15, 27, 61, 0.7)",
+            color: "var(--ink-70)",
             fontWeight: "bold",
             display: "flex",
             alignItems: "center",
             gap: "4px",
           }}
-          className="text-[10px] uppercase tracking-widest group-hover:text-[#0f1b3d] read-story-link-light"
+          className="text-[10px] uppercase tracking-widest read-story-link-light"
         >
           Read full story
           <span

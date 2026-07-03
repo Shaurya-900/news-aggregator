@@ -62,14 +62,30 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
     };
   }, [articles.length, paused]);
 
+  // Filtering (search/category) can shrink the list below the stored index —
+  // e.g. rotation is on slide 6 and a search leaves 2 articles. Reset so we
+  // never read articles[current] === undefined.
+  useEffect(() => {
+    if (current >= articles.length && articles.length > 0) {
+      setCurrent(0);
+    }
+  }, [articles.length, current]);
+
   if (articles.length === 0) return null;
 
-  const article = articles[current];
+  // The effect above resets out-of-range indexes, but effects run after
+  // render — fall back to the first article for that in-between frame.
+  const article = articles[current] ?? articles[0];
 
   return (
     <div
-      className="relative border border-[#0f1b3d] overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(15,27,61,0.3)]"
-      style={{ background: "#0f1b3d", minHeight: "200px" }}
+      className="relative overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.25)]"
+      style={{
+        background: "var(--panel)",
+        border: "1px solid var(--panel-border)",
+        borderRadius: "10px",
+        minHeight: "200px",
+      }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={onTouchStart}
@@ -105,13 +121,13 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
           href={article.url}
           target="_blank"
           rel="noopener noreferrer"
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{
             opacity: 1,
             y: 0,
-            transition: { duration: 0.35, ease: "easeOut" },
+            transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
           }}
-          exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
+          exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
           className="flex flex-col flex-1 px-6 py-4 group"
         >
           <div

@@ -16,10 +16,10 @@ const SECTION_LABEL: React.CSSProperties = {
   fontSize: "10px",
   letterSpacing: "0.1em",
   textTransform: "uppercase",
-  color: "#0f1b3d",
+  color: "var(--ink)",
   marginBottom: "0.85rem",
   paddingBottom: "0.5rem",
-  borderBottom: "1px solid rgba(15,27,61,0.18)",
+  borderBottom: "1px solid var(--rule-strong)",
   display: "block",
 };
 
@@ -41,7 +41,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
           style={{
             fontFamily: "'Newsreader', Georgia, serif",
             fontSize: "13px",
-            color: "rgba(15, 27, 61, 0.6)",
+            color: "var(--ink-60)",
             fontStyle: "italic",
           }}
         >
@@ -74,7 +74,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
               {index > 0 && index % 3 === 0 && <DidYouKnowStrip />}
               <div
                 style={{
-                  borderTop: "1px solid rgba(15,27,61,0.15)",
+                  borderTop: "1px solid var(--rule)",
                   paddingTop: "1rem",
                 }}
               >
@@ -88,7 +88,7 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       {/* Desktop Editorial Layout Grid */}
       <div
         className="hidden sm:flex gap-0"
-        style={{ borderTop: "1px solid rgba(15,27,61,0.2)" }}
+        style={{ borderTop: "1px solid var(--rule-strong)" }}
       >
         {/* Sidebar — More Stories */}
         <aside
@@ -96,8 +96,8 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
             width: "24%",
             flexShrink: 0,
             padding: "1.25rem 1.5rem 1.25rem 1.5rem",
-            borderRight: "3px double #0f1b3d",
-            backgroundColor: "#e9eef8",
+            borderRight: "1px solid var(--rule-strong)",
+            backgroundColor: "var(--paper-deep)",
             zIndex: 10,
           }}
         >

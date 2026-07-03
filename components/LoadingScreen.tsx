@@ -11,7 +11,7 @@ import { ECellLogo } from "./ECellLogo";
 export function LoadingScreen() {
   return (
     <motion.div
-      className="fixed inset-0 z-[100] grid place-items-center bg-[#f5f7fc]"
+      className="fixed inset-0 z-[100] grid place-items-center bg-[color:var(--paper)]"
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45, ease: "easeInOut" }}
@@ -24,7 +24,7 @@ export function LoadingScreen() {
         <ECellLogo className="h-20 w-20 drop-shadow-[0_8px_30px_rgba(55,111,244,0.2)]" />
         <p
           className="text-sm font-medium tracking-wide"
-          style={{ fontFamily: "'Newsreader', Georgia, serif", color: "rgba(15, 27, 61, 0.6)" }}
+          style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
         >
           Curating startup stories…
         </p>

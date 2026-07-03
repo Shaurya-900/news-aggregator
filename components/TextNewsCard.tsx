@@ -26,16 +26,16 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
       animate={{
         opacity: 1,
         y: 0,
-        transition: { delay: index * 0.04, duration: 0.28, ease: "easeOut" },
+        transition: { delay: index * 0.04, duration: 0.42, ease: [0.22, 1, 0.36, 1] },
       }}
-      exit={{ opacity: 0, y: -6, transition: { duration: 0.18 } }}
+      exit={{ opacity: 0, y: -5, transition: { duration: 0.22, ease: "easeIn" } }}
       style={{
-        borderBottom: "1px solid rgba(15, 27, 61, 0.12)",
+        borderBottom: "1px solid var(--rule)",
         paddingTop: "0.1rem",
         paddingBottom: "1.1rem",
         marginBottom: "0.9rem",
       }}
-      className="group last:border-b-0 px-3 py-2 -mx-3 rounded-[3px] transition-colors duration-300 ease-out hover:bg-[rgba(15,27,61,0.04)] cursor-pointer"
+      className="group last:border-b-0 px-3 py-2 -mx-3 rounded-[6px] transition-colors duration-300 ease-out hover:bg-[color:var(--hover-wash)] cursor-pointer"
     >
       <a
         href={article.url}
@@ -51,16 +51,16 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
           <span
             style={{
               fontFamily: "'Newsreader', Georgia, serif",
-              color: "rgba(15, 27, 61, 0.6)",
+              color: "var(--ink-60)",
               fontWeight: 700,
             }}
           >
             {article.source}
           </span>
-          <span style={{ color: "rgba(15, 27, 61, 0.4)" }}>·</span>
+          <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "rgba(15, 27, 61, 0.6)" }}
+            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
@@ -70,13 +70,13 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         <h3
           style={{
             fontFamily: "'Fraunces', Georgia, serif",
-            color: "#0f1b3d",
+            color: "var(--ink)",
             margin: 0,
             fontWeight: 600,
             lineHeight: "1.38",
             transition: "color 0.2s, text-decoration-color 0.2s",
           }}
-          className="text-[14.5px] underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:text-[#0f1b3d] group-hover:decoration-[#0f1b3d] line-clamp-3"
+          className="text-[14.5px] underline decoration-transparent decoration-[1.5px] underline-offset-[3px] group-hover:decoration-[color:var(--ink)] line-clamp-3"
         >
           {article.title}
         </h3>
@@ -84,7 +84,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Summary */}
         {article.summary && (
           <p
-            style={{ color: "rgba(15, 27, 61, 0.8)", margin: 0 }}
+            style={{ color: "var(--ink-80)", margin: 0 }}
             className="text-xs leading-relaxed line-clamp-2"
           >
             {article.summary}

@@ -15,17 +15,53 @@
   --color-paper: #f5f7fc;
   --color-paper-deep: #e9eef8;
 
-  /* Legacy royal-blue tokens retained for the (unused) FilterCarousel. */
-  --color-royal: #376ff4;
-  --color-royal-dark: #2f62e0;
-  --color-royal-soft: #eef2fb;
-
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
 
   /* Soft, diffused premium shadows */
   --shadow-fluent: 0 8px 30px rgb(0 0 0 / 0.04);
   --shadow-fluent-lg: 0 18px 40px rgb(0 0 0 / 0.08);
+}
+
+/*
+ * Semantic theme variables. Components reference these (never raw hex) so the
+ * whole site re-skins when `.dark` is set on <html>. The brand blue stays
+ * constant across themes — it's the logo's color and reads well on both.
+ */
+:root {
+  --paper: #f5f7fc;        /* page background */
+  --paper-deep: #e9eef8;   /* sidebar / wells */
+  --card-bg: #dbe2f0;      /* image placeholders */
+  --ink: #0f1b3d;          /* primary text */
+  --headline: #000000;     /* card headlines */
+  --ink-80: rgba(15, 27, 61, 0.8);
+  --ink-70: rgba(15, 27, 61, 0.7);
+  --ink-60: rgba(15, 27, 61, 0.6);
+  --ink-40: rgba(15, 27, 61, 0.4);
+  --rule: rgba(15, 27, 61, 0.12);        /* standard dividers */
+  --rule-soft: rgba(15, 27, 61, 0.09);   /* header hairlines */
+  --rule-strong: rgba(15, 27, 61, 0.2);  /* section frames */
+  --hover-wash: rgba(15, 27, 61, 0.04);  /* row hover tint */
+  --panel: #0f1b3d;         /* dark feature boxes (Editor's Picks etc.) */
+  --panel-border: #0f1b3d;
+}
+
+.dark {
+  --paper: #0b1124;
+  --paper-deep: #101a36;
+  --card-bg: #1b2547;
+  --ink: #e7ebf7;
+  --headline: #f4f6fc;
+  --ink-80: rgba(231, 235, 247, 0.85);
+  --ink-70: rgba(231, 235, 247, 0.72);
+  --ink-60: rgba(231, 235, 247, 0.6);
+  --ink-40: rgba(231, 235, 247, 0.42);
+  --rule: rgba(231, 235, 247, 0.14);
+  --rule-soft: rgba(231, 235, 247, 0.1);
+  --rule-strong: rgba(231, 235, 247, 0.22);
+  --hover-wash: rgba(231, 235, 247, 0.05);
+  --panel: #131e42;
+  --panel-border: rgba(231, 235, 247, 0.16);
 }
 
 html {
@@ -37,6 +73,20 @@ body {
   text-rendering: optimizeLegibility;
   line-height: 1.5;
   letter-spacing: 0.005em;
+  background-color: var(--paper);
+  color: var(--ink);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Respect users who prefer minimal motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 h1,
