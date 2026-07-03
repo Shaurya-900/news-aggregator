@@ -32,6 +32,9 @@ Browser ──> app/page.tsx ──(fetch)──> /api/news ──> getArticles(
    CDN-cached for 5 minutes.
 4. **UI** — `app/page.tsx` fetches once, then filters client-side by category
    (`useMemo`) and search query, animating changes with Framer Motion.
+5. **Theming** — an inline script in `app/layout.tsx` sets the `dark` class on
+   `<html>` before hydration (avoiding a flash of the wrong theme); `ThemeToggle`
+   flips it and persists the choice.
 
 ## Project structure
 
@@ -45,8 +48,11 @@ app/
     cron/fetch-news/route.ts   Cron endpoint — runs RSS ingestion (CRON_SECRET-gated)
 components/
   GlassHeader.tsx         Sticky glass nav + expanding search field
-  FilterCarousel.tsx      Category chips with shared-layout active pill
+  ThemeToggle.tsx         Light/dark toggle (persists choice, `dark` class on <html>)
   NewsCard.tsx            Article card (hover lift, staggered enter/exit)
+  TextNewsCard.tsx        Compact text-only article row (no thumbnail)
+  FeaturedTextPanel.tsx   Featured-article panel with "Read full story" link
+  DidYouKnow.tsx          Rotating startup facts widget (fetched from a published Google Sheet CSV)
   FeedLayout.tsx          Responsive 1/2/3-col grid + AnimatePresence
   LoadingScreen.tsx       Pulsing-logo splash
   ECellLogo.tsx           Logo (renders /public/ecell-logo.svg)
