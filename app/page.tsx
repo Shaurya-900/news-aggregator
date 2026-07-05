@@ -17,6 +17,7 @@ export default function Home() {
     let cancelled = false;
 
     async function loadNews() {
+      const startTime = Date.now();
       try {
         const res = await fetch("/api/news");
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -25,7 +26,9 @@ export default function Home() {
       } catch (error) {
         console.error("Failed to load news:", error);
       } finally {
-        if (!cancelled) setTimeout(() => setLoading(false), 600);
+        const elapsed = Date.now() - startTime;
+        const delay = Math.max(2000 - elapsed, 0);
+        if (!cancelled) setTimeout(() => setLoading(false), delay);
       }
     }
 

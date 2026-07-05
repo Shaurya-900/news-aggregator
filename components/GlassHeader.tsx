@@ -81,13 +81,13 @@ export function GlassHeader({
       }}
       className={isMobile ? "relative z-50" : "sticky top-0 z-50"}
     >
-      {/* Top rule — custom double lines (thick + thin) */}
+      {/* Top rule  */}
       <div style={{ display: "flex", flexDirection: "column", gap: "4px", margin: "0" }}>
-        <div style={{ borderTop: "5px solid var(--rule-double)", width: "100%" }} />
+        <div style={{ borderTop: "3px solid var(--rule-double)", width: "100%" }} />
         <div style={{ borderTop: "1px solid var(--rule)", width: "100%" }} />
       </div>
 
-      {/* Meta bar (Top row) - Collapses smoothly on scroll */}
+      {/* Meta bar  */}
       <div
         style={{
           maxHeight: `${(1 - progress) * 50}px`,
@@ -184,7 +184,7 @@ export function GlassHeader({
           overflow: "hidden",
         }}
       >
-        {/* Left Section: Smoothly moving Logo */}
+        {/* Left Section: moving Logo */}
         <div
           style={{
             position: "absolute",
@@ -199,29 +199,18 @@ export function GlassHeader({
           <h1
             style={{
               color: "var(--ink)",
-              fontSize: "clamp(2.2rem, 4vw, 3.2rem)", // Font size does NOT change
+              fontSize: "clamp(2.6rem, 4.8vw, 3.8rem)",
               lineHeight: 1,
               fontFamily: "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
               margin: 0,
+              fontWeight: 700,
             }}
           >
-            <span style={{ fontWeight: 400 }}>E-Cell</span>
-            <span
-              className="gazette-logo-text"
-              style={{
-                marginLeft: "0.3em",
-                color: "#376ff4",
-                fontWeight: 700,
-                fontSize: "1.3em",
-                WebkitTextStroke: "0.2px rgba(22, 46, 147, 0.8)",
-              }}
-            >
-              Gazette
-            </span>
+            E-Cell Gazette
           </h1>
         </div>
 
-        {/* Merged Navigation (Middle element on scroll, fades in and centers) */}
+        {/* Merged Navigation */}
         <nav
           style={{
             position: "absolute",
@@ -230,7 +219,7 @@ export function GlassHeader({
             transform: "translate(-50%, -50%)",
             display: progress > 0.4 ? "flex" : "none",
             justifyContent: "center",
-            opacity: Math.max((progress - 0.4) / 0.6, 0), // Fades in only in the second half of scroll
+            opacity: Math.max((progress - 0.4) / 0.6, 0),
             transition: "opacity 0.2s ease",
           }}
           className="hidden lg:flex"
@@ -250,9 +239,8 @@ export function GlassHeader({
                 borderRight: "none",
                 background: "none",
               }}
-              className={`group cursor-pointer transition-colors duration-200 ${
-                activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
-              }`}
+              className={`group cursor-pointer transition-colors duration-200 ${activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
+                }`}
             >
               <span
                 style={{
@@ -278,63 +266,87 @@ export function GlassHeader({
           ))}
         </nav>
 
-        {/* Search (Right element) */}
+        {/* Search */}
         <div
-          className="hidden sm:flex items-center gap-2 hover:border-[#376ff4] focus-within:border-[#376ff4] focus-within:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:shadow-[0_2px_6px_rgba(55,111,244,0.1)] focus-within:-translate-y-[1.5px] transition-all duration-200"
+          className="hidden sm:flex items-center hover:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:-translate-y-[1px] transition-all duration-200 rounded-search-bar"
           style={{
             position: "absolute",
             right: "24px",
             top: "50%",
             transform: "translateY(-50%)",
-            width: "220px",
-            border: "1px solid rgba(55, 111, 244, 0.6)",
-            borderRadius: "0px",
-            padding: "5px 12px",
-            backgroundColor: "var(--paper)",
+            width: "240px",
+            height: "34px",
+            border: "2px solid #0f1b3d",
+            backgroundColor: "#0f1b3d",
+            overflow: "hidden",
+            display: "flex",
+            alignItems: "stretch",
           }}
         >
-          <Search
-            style={{ width: 14, height: 14, color: "var(--ink-60)", flexShrink: 0 }}
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") onQueryChange("");
-            }}
-            placeholder="Search stories…"
+          <div
             style={{
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              fontFamily: "var(--font-label)",
-              fontSize: "12px",
-              color: "var(--ink)",
-              width: "100%",
+              backgroundColor: "var(--paper)",
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              paddingLeft: "12px",
+              paddingRight: "6px",
             }}
-          />
-          <AnimatePresence initial={false}>
-            {query && (
-              <motion.button
-                key="clear"
-                type="button"
-                onClick={() => onQueryChange("")}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ duration: 0.15 }}
-                style={{
-                  color: "#376ff4",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                <X style={{ width: 13, height: 13 }} />
-              </motion.button>
-            )}
-          </AnimatePresence>
+          >
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") onQueryChange("");
+              }}
+              placeholder="What's in your mind ?"
+              style={{
+                background: "transparent",
+                border: "none",
+                outline: "none",
+                fontFamily: "var(--font-label)",
+                fontSize: "12px",
+                color: "var(--ink)",
+                width: "100%",
+              }}
+            />
+            <AnimatePresence initial={false}>
+              {query && (
+                <motion.button
+                  key="clear"
+                  type="button"
+                  onClick={() => onQueryChange("")}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.8 }}
+                  transition={{ duration: 0.15 }}
+                  style={{
+                    color: "#0f1b3d",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: 0,
+                    marginRight: "4px",
+                  }}
+                >
+                  <X style={{ width: 13, height: 13 }} />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
+          <div
+            style={{
+              width: "38px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#0f1b3d",
+              flexShrink: 0,
+            }}
+          >
+            <Search style={{ width: 14, height: 14, color: "#ffffff" }} />
+          </div>
         </div>
 
         {/* Mobile search icon */}
@@ -361,32 +373,55 @@ export function GlassHeader({
       {/* Mobile search bar */}
       <div id="mobile-search" className="hidden sm:hidden px-6 pb-2">
         <div
-          className="hover:border-[#376ff4] focus-within:border-[#376ff4] focus-within:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:shadow-[0_2px_6px_rgba(55,111,244,0.1)] focus-within:-translate-y-[1.5px] transition-all duration-200"
+          className="rounded-search-bar transition-all duration-200"
           style={{
             display: "flex",
-            alignItems: "center",
-            gap: 8,
-            border: "1px solid rgba(55, 111, 244, 0.6)",
-            borderRadius: 0,
-            padding: "5px 12px",
+            alignItems: "stretch",
+            border: "2px solid #0f1b3d",
+            backgroundColor: "#0f1b3d",
+            height: "34px",
+            overflow: "hidden",
+            width: "100%",
           }}
         >
-          <Search style={{ width: 14, height: 14, color: "var(--ink-60)" }} />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search stories…"
+          <div
             style={{
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              fontFamily: "var(--font-label)",
-              fontSize: "12px",
-              color: "var(--ink)",
-              width: "100%",
+              backgroundColor: "var(--paper)",
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              paddingLeft: "12px",
+              paddingRight: "6px",
             }}
-          />
+          >
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="What's in your mind ?"
+              style={{
+                background: "transparent",
+                border: "none",
+                outline: "none",
+                fontFamily: "var(--font-label)",
+                fontSize: "12px",
+                color: "var(--ink)",
+                width: "100%",
+              }}
+            />
+          </div>
+          <div
+            style={{
+              width: "38px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "#0f1b3d",
+              flexShrink: 0,
+            }}
+          >
+            <Search style={{ width: 14, height: 14, color: "#ffffff" }} />
+          </div>
         </div>
       </div>
 
@@ -401,7 +436,7 @@ export function GlassHeader({
         }}
       />
 
-      {/* Section nav (Bottom row) */}
+      {/* Section nav */}
       <nav
         style={{
           display: "flex",
@@ -454,10 +489,10 @@ export function GlassHeader({
         ))}
       </nav>
 
-      {/* Bottom rule — custom double lines (thin + thick) */}
+      {/* Bottom rule*/}
       <div style={{ display: "flex", flexDirection: "column", gap: "4px", margin: "0" }} className="w-full">
         <div style={{ borderTop: "1px solid var(--rule)", width: "100%" }} />
-        <div style={{ borderTop: "5px solid var(--rule-double)", width: "100%" }} />
+        <div style={{ borderTop: "2px solid var(--rule-double)", width: "100%" }} />
       </div>
     </header>
   );

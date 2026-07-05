@@ -161,3 +161,16 @@ a:hover {
 .dark .gazette-logo-text {
   -webkit-text-stroke: 0px transparent !important;
 }
+
+/* Force slightly rounded search bar corners despite universal override */
+.rounded-search-bar {
+  border-radius: 6px !important;
+}
+.rounded-search-bar > :first-child {
+  border-top-left-radius: 4px !important;
+  border-bottom-left-radius: 4px !important;
+}
+.rounded-search-bar > :last-child {
+  border-top-right-radius: 4px !important;
+  border-bottom-right-radius: 4px !important;
+}
