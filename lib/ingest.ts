@@ -9,6 +9,10 @@ const RSS_FEEDS = [
   "https://startupdaily.net/feed",
   "https://www.eu-startups.com/feed",
   "https://www.ycombinator.com/blog/rss",
+  "https://b2b.economictimes.indiatimes.com/rss/psu",
+  "https://b2b.economictimes.indiatimes.com/rss/startup",
+  "https://b2b.economictimes.indiatimes.com/rss/makers",
+  "https://www.nytimes.com/svc/collections/v1/publish/https://www.nytimes.com/section/business/economy/rss.xml",
 ];
 
 /**

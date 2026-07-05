@@ -5,12 +5,11 @@ import { AnimatePresence } from "framer-motion";
 import { GlassHeader } from "@/components/GlassHeader";
 import { FeedLayout } from "@/components/FeedLayout";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { type Article, type Filter } from "@/lib/types";
-
+import { type Article } from "@/lib/types";
 
 export default function Home() {
   const [articles, setArticles] = useState<Article[]>([]);
-  const [active, setActive] = useState<Filter>("All");
+  const [active, setActive] = useState<string>("All");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -36,6 +35,18 @@ export default function Home() {
     };
   }, []);
 
+  const categories = useMemo(() => {
+    const rawCategories = articles.map((a) => a.category);
+    const uniqueCategories = Array.from(new Set(rawCategories)).filter(Boolean).sort();
+    return ["All", ...uniqueCategories];
+  }, [articles]);
+
+  useEffect(() => {
+    if (active !== "All" && !categories.includes(active)) {
+      setActive("All");
+    }
+  }, [categories, active]);
+
   const filteredArticles = useMemo(() => {
     const byCategory =
       active === "All"
@@ -45,11 +56,11 @@ export default function Home() {
     const q = query.trim().toLowerCase();
     if (!q) return byCategory;
 
+    // Headline matches take priority, summary is a fallback
     return byCategory.filter(
       (a) =>
         a.title.toLowerCase().includes(q) ||
-        a.summary.toLowerCase().includes(q) ||
-        a.source.toLowerCase().includes(q),
+        (a.summary && a.summary.toLowerCase().includes(q)),
     );
   }, [active, articles, query]);
 
@@ -70,7 +81,8 @@ export default function Home() {
         query={query}
         onQueryChange={setQuery}
         activeCategory={active}
-        onCategoryChange={(cat) => setActive(cat as Filter)}
+        onCategoryChange={setActive}
+        categories={categories}
       />
 
       <main
@@ -79,7 +91,6 @@ export default function Home() {
       >
         <FeedLayout articles={filteredArticles} />
       </main>
-      
     </div>
   );
 }

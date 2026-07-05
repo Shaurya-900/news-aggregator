@@ -15,7 +15,7 @@
   --color-paper: #f5f7fc;
   --color-paper-deep: #e9eef8;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-label), "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
 
   /* Soft, diffused premium shadows */
@@ -29,20 +29,36 @@
  * constant across themes — it's the logo's color and reads well on both.
  */
 :root {
-  --paper: #f5f7fc;        /* page background */
-  --paper-deep: #e9eef8;   /* sidebar / wells */
-  --card-bg: #dbe2f0;      /* image placeholders */
-  --ink: #0f1b3d;          /* primary text */
-  --headline: #000000;     /* card headlines */
+  --font-headline: "Fraunces", serif;
+  --font-body: "Source Serif 4", serif;
+  --font-label: "Inter", sans-serif;
+
+  --paper: #f5f7fc;
+  /* page background */
+  --paper-deep: #e9eef8;
+  /* sidebar / wells */
+  --card-bg: #dbe2f0;
+  /* image placeholders */
+  --ink: #0f1b3d;
+  /* primary text */
+  --headline: #000000;
+  /* card headlines */
   --ink-80: rgba(15, 27, 61, 0.8);
   --ink-70: rgba(15, 27, 61, 0.7);
   --ink-60: rgba(15, 27, 61, 0.6);
   --ink-40: rgba(15, 27, 61, 0.4);
-  --rule: rgba(15, 27, 61, 0.12);        /* standard dividers */
-  --rule-soft: rgba(15, 27, 61, 0.09);   /* header hairlines */
-  --rule-strong: rgba(15, 27, 61, 0.2);  /* section frames */
-  --hover-wash: rgba(15, 27, 61, 0.04);  /* row hover tint */
-  --panel: #0f1b3d;         /* dark feature boxes (Editor's Picks etc.) */
+  --rule: rgba(55, 111, 244, 0.45);
+  /* standard dividers */
+  --rule-soft: rgba(55, 111, 244, 0.25);
+  /* header hairlines */
+  --rule-strong: rgba(55, 111, 244, 0.55);
+  /* section frames */
+  --rule-double: #162E93;
+  /* header framing double lines */
+  --hover-wash: rgba(15, 27, 61, 0.04);
+  /* row hover tint */
+  --panel: #0f1b3d;
+  /* dark feature boxes (Editor's Picks etc.) */
   --panel-border: #0f1b3d;
 }
 
@@ -56,9 +72,10 @@
   --ink-70: rgba(231, 235, 247, 0.72);
   --ink-60: rgba(231, 235, 247, 0.6);
   --ink-40: rgba(231, 235, 247, 0.42);
-  --rule: rgba(231, 235, 247, 0.14);
-  --rule-soft: rgba(231, 235, 247, 0.1);
-  --rule-strong: rgba(231, 235, 247, 0.22);
+  --rule: rgba(143, 180, 255, 0.45);
+  --rule-soft: rgba(143, 180, 255, 0.25);
+  --rule-strong: rgba(143, 180, 255, 0.55);
+  --rule-double: rgba(143, 180, 255, 0.85);
   --hover-wash: rgba(231, 235, 247, 0.05);
   --panel: #131e42;
   --panel-border: rgba(231, 235, 247, 0.16);
@@ -80,6 +97,7 @@ body {
 
 /* Respect users who prefer minimal motion. */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -110,6 +128,7 @@ h4 {
 .read-story-link-light {
   transition: text-shadow 0.2s ease-out, color 0.2s ease-out;
 }
+
 .group:hover .read-story-link-light {
   text-shadow: 0 1px 1.5px rgba(15, 27, 61, 0.2);
   color: #376ff4 !important;
@@ -118,6 +137,7 @@ h4 {
 .read-story-link-dark {
   transition: text-shadow 0.2s ease-out, color 0.2s ease-out;
 }
+
 .group:hover .read-story-link-dark {
   text-shadow: 0 1.5px 2.5px rgba(0, 0, 0, 0.4);
   color: #8fb4ff !important;
@@ -130,4 +150,14 @@ a {
 
 a:hover {
   color: #376ff4;
+}
+
+/* Remove all round edges globally */
+* {
+  border-radius: 0 !important;
+}
+
+/* Remove text stroke border on Gazette in dark mode */
+.dark .gazette-logo-text {
+  -webkit-text-stroke: 0px transparent !important;
 }

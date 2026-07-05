@@ -35,7 +35,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         paddingBottom: "1.1rem",
         marginBottom: "0.9rem",
       }}
-      className="group last:border-b-0 px-3 py-2 -mx-3 rounded-[6px] transition-colors duration-300 ease-out hover:bg-[color:var(--hover-wash)] cursor-pointer"
+      className="group last:border-b-0 px-3 py-2 -mx-3 transition-colors duration-300 ease-out hover:bg-[color:var(--hover-wash)] cursor-pointer"
     >
       <a
         href={article.url}
@@ -45,14 +45,20 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
       >
         {/* Source + date */}
         <div
-          style={{ display: "flex", alignItems: "center", gap: 5 }}
-          className="text-[10px] tracking-[0.15em] uppercase"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
+          }}
+          className="uppercase"
         >
           <span
             style={{
-              fontFamily: "'Newsreader', Georgia, serif",
               color: "var(--ink-60)",
-              fontWeight: 700,
             }}
           >
             {article.source}
@@ -60,7 +66,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
           <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
+            style={{ color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
@@ -69,7 +75,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Headline */}
         <h3
           style={{
-            fontFamily: "'Fraunces', Georgia, serif",
+            fontFamily: "var(--font-headline)",
             color: "var(--ink)",
             margin: 0,
             fontWeight: 600,
@@ -84,7 +90,12 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Summary */}
         {article.summary && (
           <p
-            style={{ color: "var(--ink-80)", margin: 0 }}
+            style={{
+              fontFamily: "var(--font-body)",
+              fontWeight: 400,
+              color: "var(--ink-80)",
+              margin: 0,
+            }}
             className="text-xs leading-relaxed line-clamp-2"
           >
             {article.summary}
@@ -94,7 +105,10 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Category pill */}
         <span
           style={{
-            fontFamily: "'Newsreader', Georgia, serif",
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
             color: "#376ff4",
             border: "1px solid #376ff4",
             padding: "1px 6px",
@@ -103,7 +117,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
             width: "fit-content",
             transition: "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
           }}
-          className="text-[9.5px] tracking-[0.14em] uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
+          className="uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
         >
           {article.category}
         </span>

@@ -29,6 +29,9 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
   // Minimum distance to trigger swipe (in px)
   const minSwipeDistance = 50;
 
+  // Slice to exactly 5 articles to prevent mismatch
+  const displayArticles = articles.slice(0, 5);
+
   const onTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(null);
     setTouchStart(e.targetTouches[0].clientX);
@@ -44,7 +47,7 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
     const isLeftSwipe = distance > minSwipeDistance;
     const isRightSwipe = distance < -minSwipeDistance;
 
-    const itemsCount = articles.length;
+    const itemsCount = displayArticles.length;
     if (isLeftSwipe) {
       setCurrent((prev) => (prev + 1) % itemsCount);
     } else if (isRightSwipe) {
@@ -53,37 +56,37 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
   };
 
   useEffect(() => {
-    if (articles.length <= 1 || paused) return;
+    if (displayArticles.length <= 1 || paused) return;
     intervalRef.current = setInterval(() => {
-      setCurrent((prev) => (prev + 1) % articles.length);
+      setCurrent((prev) => (prev + 1) % displayArticles.length);
     }, 5000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [articles.length, paused]);
+  }, [displayArticles.length, paused]);
 
   // Filtering (search/category) can shrink the list below the stored index —
   // e.g. rotation is on slide 6 and a search leaves 2 articles. Reset so we
   // never read articles[current] === undefined.
   useEffect(() => {
-    if (current >= articles.length && articles.length > 0) {
+    if (current >= displayArticles.length && displayArticles.length > 0) {
       setCurrent(0);
     }
-  }, [articles.length, current]);
+  }, [displayArticles.length, current]);
 
-  if (articles.length === 0) return null;
+  if (displayArticles.length === 0) return null;
 
   // The effect above resets out-of-range indexes, but effects run after
   // render — fall back to the first article for that in-between frame.
-  const article = articles[current] ?? articles[0];
+  const article = displayArticles[current] ?? displayArticles[0];
 
   return (
     <div
-      className="relative overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.25)]"
+      className="relative overflow-hidden flex flex-col transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(22,46,147,0.45)]"
       style={{
         background: "var(--panel)",
         border: "1px solid var(--panel-border)",
-        borderRadius: "10px",
+        borderRadius: "0px",
         minHeight: "200px",
       }}
       onMouseEnter={() => setPaused(true)}
@@ -95,20 +98,30 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
       {/* top label bar */}
       <div
         className="flex items-center justify-between px-6 py-3 border-b border-white/20"
-        style={{ fontFamily: "'Newsreader', Georgia, serif" }}
+        style={{
+          fontFamily: "var(--font-label)",
+          fontSize: "11px",
+          fontWeight: 600,
+          letterSpacing: "0.12em",
+        }}
       >
-        <span className="text-[10px] tracking-[0.2em] uppercase text-white/60">
+        <span className="uppercase text-white/60">
           Editor's Picks
         </span>
-        <div className="flex gap-1.5">
-          {articles.slice(0, 8).map((_, i) => (
+        <div className="flex gap-1 items-center">
+          {displayArticles.map((_, i) => (
             <button
               key={i}
               onClick={() => setCurrent(i)}
-              className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${i === current
-                  ? "bg-[#376ff4] scale-125"
-                  : "bg-white/30 hover:bg-[#376ff4] hover:scale-120 cursor-pointer"
-                }`}
+              style={{
+                height: "3px",
+                width: i === current ? "24px" : "8px",
+                backgroundColor: i === current ? "#376ff4" : "rgba(255, 255, 255, 0.3)",
+                transition: "width 0.3s ease, background-color 0.3s ease",
+                border: "none",
+                cursor: "pointer",
+                padding: 0,
+              }}
             />
           ))}
         </div>
@@ -131,8 +144,12 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
           className="flex flex-col flex-1 px-6 py-4 group"
         >
           <div
-            className="text-[10px] tracking-[0.15em] uppercase text-white/60 mb-2"
-            style={{ fontFamily: "'Newsreader', Georgia, serif" }}
+            className="text-[11px] uppercase text-white/60 mb-2"
+            style={{
+              fontFamily: "var(--font-label)",
+              fontWeight: 600,
+              letterSpacing: "0.12em",
+            }}
           >
             {article.source} · {formatDate(article.published_date)} ·{" "}
             {article.category}
@@ -140,18 +157,26 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
 
           <h3
             className="text-base font-bold leading-snug text-white mb-2 group-hover:text-[#376ff4] transition-colors"
-            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
+            style={{ fontFamily: "var(--font-headline)", fontWeight: 600 }}
           >
             {article.title}
           </h3>
 
-          <p className="text-xs leading-relaxed text-white/70 line-clamp-2 mb-3">
+          <p
+            className="text-xs leading-relaxed text-white/70 line-clamp-2 mb-3"
+            style={{ fontFamily: "var(--font-body)", fontWeight: 400 }}
+          >
             {article.summary}
           </p>
 
           <div
-            className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-white/70 group-hover:text-[#376ff4] transition-colors mt-auto read-story-link-dark"
-            style={{ fontFamily: "'Newsreader', Georgia, serif" }}
+            className="flex items-center gap-1 uppercase text-white/70 group-hover:text-[#376ff4] transition-colors mt-auto read-story-link-dark"
+            style={{
+              fontFamily: "var(--font-label)",
+              fontSize: "11px",
+              fontWeight: 600,
+              letterSpacing: "0.12em",
+            }}
           >
             Read full story
             <ArrowIcon className="h-3 w-3 rotate-180 transition-transform duration-300 group-hover:translate-x-1" />

@@ -12,9 +12,10 @@ interface FeedLayoutProps {
 }
 
 const SECTION_LABEL: React.CSSProperties = {
-  fontFamily: "'Newsreader', Georgia, serif",
-  fontSize: "10px",
-  letterSpacing: "0.1em",
+  fontFamily: "var(--font-label)",
+  fontSize: "11px",
+  fontWeight: 600,
+  letterSpacing: "0.12em",
   textTransform: "uppercase",
   color: "var(--ink)",
   marginBottom: "0.85rem",
@@ -39,7 +40,8 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
       >
         <p
           style={{
-            fontFamily: "'Newsreader', Georgia, serif",
+            fontFamily: "var(--font-body)",
+            fontWeight: 400,
             fontSize: "13px",
             color: "var(--ink-60)",
             fontStyle: "italic",
@@ -57,7 +59,6 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
   const rightCards = remainingStories.filter((_, i) => i % 2 === 1);
 
   return (
-    //removing side padding from phone's , looks too AI-fied with it 
     <div style={{ padding: "0 0 2rem" }}>
       {/* Mobile Feed Layout */}
       <div

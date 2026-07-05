@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ECellLogo } from "./ECellLogo";
 import { ThemeToggle } from "./ThemeToggle";
-import { Search, X } from "lucide-react";
+import { Search, X, ChevronDown } from "lucide-react";
 
 interface GlassHeaderProps {
   query: string;
@@ -20,23 +21,84 @@ export function GlassHeader({
   activeCategory = "All",
   onCategoryChange,
 }: GlassHeaderProps) {
+  const [scrollTop, setScrollTop] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    // Initial check
+    setIsMobile(window.innerWidth < 768);
+
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+
+    const handleScroll = (e: Event) => {
+      // Don't track scroll if on mobile
+      if (window.innerWidth < 768) {
+        setScrollTop(0);
+        return;
+      }
+      const target = e.target as HTMLElement;
+      if (target) {
+        const top = target.scrollTop || window.scrollY || 0;
+        setScrollTop(top);
+      }
+    };
+    window.addEventListener("scroll", handleScroll, { capture: true });
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("scroll", handleScroll, { capture: true });
+    };
+  }, []);
+
+  // Calculate progress: transitions fully from scroll 0 to 120px, disabled on mobile
+  const progress = isMobile ? 0 : Math.min(Math.max(scrollTop / 120, 0), 1);
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString("en-IN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  const formatMobileDate = (date: Date) => {
+    return date.toLocaleDateString("en-IN", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
   return (
     <header
-      style={{ backgroundColor: "var(--paper)", borderBottom: "none" }}
-      className="sticky top-0 z-50"
+      style={{
+        backgroundColor: "var(--paper)",
+        boxShadow: progress > 0.5 ? "0 4px 12px rgba(0, 0, 0, 0.05)" : "none",
+      }}
+      className={isMobile ? "relative z-50" : "sticky top-0 z-50"}
     >
-      <link
-        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Pinyon+Script&family=Parisienne&family=Playfair+Display:wght@700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap"
-        rel="stylesheet"
-      />
+      {/* Top rule — custom double lines (thick + thin) */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "4px", margin: "0" }}>
+        <div style={{ borderTop: "5px solid var(--rule-double)", width: "100%" }} />
+        <div style={{ borderTop: "1px solid var(--rule)", width: "100%" }} />
+      </div>
 
-      {/* Top rule — soft hairline */}
-      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
-
-      {/* Meta bar */}
+      {/* Meta bar (Top row) - Collapses smoothly on scroll */}
       <div
-        className="w-full flex justify-between items-center px-6"
-        style={{ padding: "9px 1.5rem" }}
+        style={{
+          maxHeight: `${(1 - progress) * 50}px`,
+          opacity: 1 - progress,
+          overflow: "hidden",
+          padding: `${(1 - progress) * 9}px 1.5rem`,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+        className="w-full px-6"
       >
         <div
           className="flex items-center hidden sm:flex"
@@ -47,9 +109,10 @@ export function GlassHeader({
 
         <span
           style={{
-            fontFamily: "'Fraunces', Georgia, serif",
-            fontSize: "10px",
-            letterSpacing: "0.18em",
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
             textTransform: "uppercase",
             color: "var(--ink-60)",
             flex: 1,
@@ -67,18 +130,15 @@ export function GlassHeader({
           <span
             suppressHydrationWarning
             style={{
-              fontFamily: "'Fraunces', Georgia, serif",
-              fontSize: "10px",
+              fontFamily: "var(--font-label)",
+              fontSize: "11px",
+              fontWeight: 600,
               letterSpacing: "0.12em",
+              textTransform: "uppercase",
               color: "var(--ink-60)",
             }}
           >
-            {new Date().toLocaleDateString("en-IN", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+            {formatDate(new Date())}
           </span>
           <ThemeToggle />
         </div>
@@ -90,102 +150,145 @@ export function GlassHeader({
             <span
               suppressHydrationWarning
               style={{
-                fontFamily: "'Fraunces', Georgia, serif",
-                fontSize: "10px",
+                fontFamily: "var(--font-label)",
+                fontSize: "11px",
+                fontWeight: 600,
                 letterSpacing: "0.12em",
+                textTransform: "uppercase",
                 color: "var(--ink-60)",
               }}
             >
-              {new Date().toLocaleDateString("en-IN", {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              })}
+              {formatMobileDate(new Date())}
             </span>
             <ThemeToggle />
           </div>
         </div>
       </div>
 
-      {/* Thin rule */}
-      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
-
-      {/* Masthead + search */}
+      {/* Thin rule below meta bar */}
       <div
-        className="w-full flex items-center justify-between px-6"
-        style={{ padding: "22px 1.5rem" }}
-      >
-        <div className="hidden sm:block" style={{ width: "220px" }} />
+        style={{
+          borderTop: `1px solid rgba(22, 46, 147, ${0.4 * (1 - progress)})`,
+          margin: "0",
+        }}
+      />
 
-        <h1
+      {/* Masthead + search (Middle row) */}
+      <div
+        className="w-full"
+        style={{
+          position: "relative",
+          // Height transitions from 104px to 86px (taller than before to give padding above and below)
+          height: `${86 + (1 - progress) * 18}px`,
+          backgroundColor: "var(--paper)",
+          overflow: "hidden",
+        }}
+      >
+        {/* Left Section: Smoothly moving Logo */}
+        <div
           style={{
-            color: "var(--ink)",
-            fontSize: "clamp(1.6rem, 3.3vw, 2.6rem)",
-            lineHeight: 1,
-            textAlign: "center",
-            flex: 1,
+            position: "absolute",
+            left: `calc(50% - (50% - 24px) * ${progress})`,
+            top: "50%",
+            transform: `translate(calc(-50% + 50% * ${progress}), -50%)`,
+            display: "flex",
+            alignItems: "center",
             whiteSpace: "nowrap",
           }}
         >
-          {/* "E-Cell" elegant serif + "Gazette" delicate script with swoosh */}
-          <span
+          <h1
             style={{
-              fontFamily: "'Cormorant Garamond', Georgia, serif",
-              fontWeight: 600,
-              letterSpacing: "0.01em",
+              color: "var(--ink)",
+              fontSize: "clamp(2.2rem, 4vw, 3.2rem)", // Font size does NOT change
+              lineHeight: 1,
+              fontFamily: "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
+              margin: 0,
             }}
           >
-            E-Cell
-          </span>
-          <span
-            style={{
-              position: "relative",
-              display: "inline-block",
-              marginLeft: "0.3em",
-              transform: "translateY(0.08em)",
-            }}
-          >
+            <span style={{ fontWeight: 400 }}>E-Cell</span>
             <span
+              className="gazette-logo-text"
               style={{
-                fontFamily: "'Pinyon Script', cursive",
-                fontSize: "1.95em",
+                marginLeft: "0.3em",
                 color: "#376ff4",
-                lineHeight: 1,
+                fontWeight: 700,
+                fontSize: "1.3em",
+                WebkitTextStroke: "0.2px rgba(22, 46, 147, 0.8)",
               }}
             >
               Gazette
             </span>
-            <svg
-              viewBox="0 0 200 12"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                left: "-3%",
-                bottom: "-0.02em",
-                width: "106%",
-                height: "0.3em",
-                overflow: "visible",
-              }}
-              fill="none"
-            >
-              <path
-                d="M3 8 C46 3 96 3 138 6 C164 8 184 7 197 3"
-                stroke="#376ff4"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-        </h1>
+          </h1>
+        </div>
 
-        {/* Search */}
+        {/* Merged Navigation (Middle element on scroll, fades in and centers) */}
+        <nav
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            transform: "translate(-50%, -50%)",
+            display: progress > 0.4 ? "flex" : "none",
+            justifyContent: "center",
+            opacity: Math.max((progress - 0.4) / 0.6, 0), // Fades in only in the second half of scroll
+            transition: "opacity 0.2s ease",
+          }}
+          className="hidden lg:flex"
+        >
+          {SECTIONS.map((section, i) => (
+            <button
+              key={section}
+              onClick={() => onCategoryChange?.(section)}
+              style={{
+                fontFamily: "var(--font-label)",
+                fontSize: "11px",
+                letterSpacing: "0.15em",
+                textTransform: "uppercase",
+                fontWeight: 600,
+                padding: "2px 14px",
+                borderLeft: "none",
+                borderRight: "none",
+                background: "none",
+              }}
+              className={`group cursor-pointer transition-colors duration-200 ${
+                activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
+              }`}
+            >
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <span
+                  style={{
+                    borderBottom: "1.5px solid",
+                    borderColor: activeCategory === section ? "#376ff4" : "transparent",
+                    paddingBottom: "2px",
+                    transition: "border-color 0.2s ease-out",
+                  }}
+                  className="group-hover:border-[#376ff4]"
+                >
+                  {section}
+                </span>
+                <ChevronDown style={{ width: 11, height: 11 }} />
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        {/* Search (Right element) */}
         <div
           className="hidden sm:flex items-center gap-2 hover:border-[#376ff4] focus-within:border-[#376ff4] focus-within:shadow-[0_4px_12px_rgba(55,111,244,0.15)] hover:shadow-[0_2px_6px_rgba(55,111,244,0.1)] focus-within:-translate-y-[1.5px] transition-all duration-200"
           style={{
+            position: "absolute",
+            right: "24px",
+            top: "50%",
+            transform: "translateY(-50%)",
             width: "220px",
             border: "1px solid rgba(55, 111, 244, 0.6)",
-            borderRadius: "2px",
+            borderRadius: "0px",
             padding: "5px 12px",
             backgroundColor: "var(--paper)",
           }}
@@ -205,7 +308,7 @@ export function GlassHeader({
               background: "transparent",
               border: "none",
               outline: "none",
-              fontFamily: "'Newsreader', Georgia, serif",
+              fontFamily: "var(--font-label)",
               fontSize: "12px",
               color: "var(--ink)",
               width: "100%",
@@ -243,6 +346,10 @@ export function GlassHeader({
           }}
           className="sm:hidden text-[color:var(--ink-70)] hover:text-[#376ff4] transition-colors duration-200 cursor-pointer"
           style={{
+            position: "absolute",
+            right: "24px",
+            top: "50%",
+            transform: "translateY(-50%)",
             background: "none",
             border: "none",
           }}
@@ -260,7 +367,7 @@ export function GlassHeader({
             alignItems: "center",
             gap: 8,
             border: "1px solid rgba(55, 111, 244, 0.6)",
-            borderRadius: 2,
+            borderRadius: 0,
             padding: "5px 12px",
           }}
         >
@@ -274,7 +381,7 @@ export function GlassHeader({
               background: "transparent",
               border: "none",
               outline: "none",
-              fontFamily: "'Newsreader', Georgia, serif",
+              fontFamily: "var(--font-label)",
               fontSize: "12px",
               color: "var(--ink)",
               width: "100%",
@@ -283,26 +390,41 @@ export function GlassHeader({
         </div>
       </div>
 
-      {/* Thin rule */}
-      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
+      {/* Thin rule above bottom nav */}
+      <div
+        style={{
+          borderTop: `1px solid rgba(22, 46, 147, ${0.4 * (1 - progress)})`,
+          margin: "0",
+          maxHeight: `${(1 - progress) * 1}px`,
+          opacity: 1 - progress,
+          overflow: "hidden",
+        }}
+      />
 
-      {/* Section nav */}
+      {/* Section nav (Bottom row) */}
       <nav
-        style={{ display: "flex", justifyContent: "center", padding: "11px 0" }}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          padding: `${(1 - progress) * 11}px 0`,
+          maxHeight: `${(1 - progress) * 50}px`,
+          opacity: 1 - progress,
+          overflow: "hidden",
+        }}
       >
         {SECTIONS.map((section, i) => (
           <button
             key={section}
             onClick={() => onCategoryChange?.(section)}
             style={{
-              fontFamily: "'Newsreader', Georgia, serif",
-              fontSize: "11px",
+              fontFamily: "var(--font-label)",
+              fontSize: "12px",
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              fontWeight: activeCategory === section ? 700 : 400,
+              fontWeight: 600,
               padding: "2px 20px",
-              borderLeft: i === 0 ? "1px solid var(--rule)" : "none",
-              borderRight: "1px solid var(--rule)",
+              borderLeft: "none",
+              borderRight: "none",
               background: "none",
             }}
             className={`group cursor-pointer transition-colors duration-200 ${activeCategory === section ? "text-[#376ff4]" : "text-[color:var(--ink-70)] hover:text-[#376ff4]"
@@ -310,21 +432,33 @@ export function GlassHeader({
           >
             <span
               style={{
-                borderBottom: "1.5px solid",
-                borderColor: activeCategory === section ? "#376ff4" : "transparent",
-                paddingBottom: "2px",
-                transition: "border-color 0.2s ease-out",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
               }}
-              className="group-hover:border-[#376ff4]"
             >
-              {section}
+              <span
+                style={{
+                  borderBottom: "1.5px solid",
+                  borderColor: activeCategory === section ? "#376ff4" : "transparent",
+                  paddingBottom: "2px",
+                  transition: "border-color 0.2s ease-out",
+                }}
+                className="group-hover:border-[#376ff4]"
+              >
+                {section}
+              </span>
+              <ChevronDown style={{ width: 12, height: 12 }} />
             </span>
           </button>
         ))}
       </nav>
 
-      {/* Bottom rule — soft hairline */}
-      <div style={{ borderTop: "1px solid var(--rule-soft)", margin: "0" }} />
+      {/* Bottom rule — custom double lines (thin + thick) */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "4px", margin: "0" }} className="w-full">
+        <div style={{ borderTop: "1px solid var(--rule)", width: "100%" }} />
+        <div style={{ borderTop: "5px solid var(--rule-double)", width: "100%" }} />
+      </div>
     </header>
   );
 }
