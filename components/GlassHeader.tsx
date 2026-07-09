@@ -11,15 +11,17 @@ interface GlassHeaderProps {
   onQueryChange: (value: string) => void;
   activeCategory?: string;
   onCategoryChange?: (category: string) => void;
+  categories?: string[];
 }
 
-const SECTIONS = ["All", "Funding", "AI", "Web3"];
+const DEFAULT_SECTIONS = ["All", "Funding", "AI", "Web3"];
 
 export function GlassHeader({
   query,
   onQueryChange,
   activeCategory = "All",
   onCategoryChange,
+  categories = DEFAULT_SECTIONS,
 }: GlassHeaderProps) {
   const [scrollTop, setScrollTop] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -224,7 +226,7 @@ export function GlassHeader({
           }}
           className="hidden lg:flex"
         >
-          {SECTIONS.map((section, i) => (
+          {categories.map((section) => (
             <button
               key={section}
               onClick={() => onCategoryChange?.(section)}
@@ -447,7 +449,7 @@ export function GlassHeader({
           overflow: "hidden",
         }}
       >
-        {SECTIONS.map((section, i) => (
+        {categories.map((section) => (
           <button
             key={section}
             onClick={() => onCategoryChange?.(section)}
