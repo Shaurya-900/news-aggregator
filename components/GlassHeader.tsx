@@ -97,8 +97,8 @@ export function GlassHeader({
         className="w-full px-6"
       >
         <div
-          className="flex items-center hidden sm:flex"
-          style={{ width: "220px" }}
+          className="items-center hidden sm:flex"
+          style={{ flex: "1 1 0" }}
         >
           <ECellLogo className="h-7 w-auto opacity-80" />
         </div>
@@ -111,15 +111,19 @@ export function GlassHeader({
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             color: "var(--ink-60)",
-            flex: 1,
+            flex: "0 0 auto",
             textAlign: "center",
+            whiteSpace: "nowrap",
           }}
           className="hidden sm:block"
         >
           Shiv Nadar University · E-Cell
         </span>
 
-        <div className="hidden sm:flex items-center justify-end gap-3">
+        <div
+          className="hidden sm:flex items-center justify-end gap-3"
+          style={{ flex: "1 1 0" }}
+        >
           <UserNav />
           <span
             suppressHydrationWarning
@@ -182,7 +186,9 @@ export function GlassHeader({
           <h1
             style={{
               color: "var(--ink)",
-              fontSize: "clamp(2.6rem, 4.8vw, 3.8rem)",
+              // Floor lowered so the Old-English title fits ≤375px without being
+              // clipped by the overflow-hidden masthead (was 2.6rem → overflowed).
+              fontSize: "clamp(1.6rem, 7.5vw, 3.8rem)",
               lineHeight: 1,
               fontFamily: "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
               margin: 0,

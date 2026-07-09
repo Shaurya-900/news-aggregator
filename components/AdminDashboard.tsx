@@ -25,16 +25,6 @@ const label: React.CSSProperties = {
   display: "block",
   marginBottom: "0.35rem",
 };
-const input: React.CSSProperties = {
-  width: "100%",
-  padding: "0.55rem 0.7rem",
-  border: "1px solid var(--rule-strong)",
-  background: "var(--paper)",
-  color: "var(--ink)",
-  fontFamily: "var(--font-body)",
-  fontSize: "14px",
-  outline: "none",
-};
 const sectionTitle: React.CSSProperties = {
   fontFamily: "var(--font-label)",
   fontSize: "12px",
@@ -198,23 +188,23 @@ export function AdminDashboard({
         <form onSubmit={addPost} style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
           <div>
             <label style={label} htmlFor="ap-title">Title</label>
-            <input id="ap-title" style={input} required value={form.title}
+            <input id="ap-title" className="gz-input" required value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </div>
           <div style={{ display: "flex", gap: "0.9rem", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 240px" }}>
               <label style={label} htmlFor="ap-url">Source URL</label>
-              <input id="ap-url" type="url" style={input} required value={form.url}
+              <input id="ap-url" type="url" className="gz-input" required value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })} />
             </div>
             <div style={{ flex: "1 1 160px" }}>
               <label style={label} htmlFor="ap-source">Source name</label>
-              <input id="ap-source" style={input} required value={form.source}
+              <input id="ap-source" className="gz-input" required value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })} />
             </div>
             <div style={{ flex: "0 1 140px" }}>
               <label style={label} htmlFor="ap-cat">Category</label>
-              <select id="ap-cat" style={input} value={form.category}
+              <select id="ap-cat" className="gz-input" value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -222,13 +212,13 @@ export function AdminDashboard({
           </div>
           <div>
             <label style={label} htmlFor="ap-summary">Summary</label>
-            <textarea id="ap-summary" style={{ ...input, minHeight: "80px", resize: "vertical" }}
+            <textarea id="ap-summary" className="gz-input" style={{ minHeight: "80px", resize: "vertical" }}
               required value={form.summary}
               onChange={(e) => setForm({ ...form, summary: e.target.value })} />
           </div>
           <div>
             <label style={label} htmlFor="ap-img">Image URL (optional)</label>
-            <input id="ap-img" type="url" style={input} value={form.imageUrl}
+            <input id="ap-img" type="url" className="gz-input" value={form.imageUrl}
               onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
           </div>
           <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-80)" }}>

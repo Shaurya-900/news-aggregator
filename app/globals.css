@@ -162,6 +162,27 @@ a:hover {
   -webkit-text-stroke: 0px transparent !important;
 }
 
+/* Shared editorial form field — used by the submit form and admin dashboard.
+   Square by design (global border-radius:0), with a cobalt focus ring. */
+.gz-input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.gz-input:focus {
+  border-color: #376ff4;
+  box-shadow: 0 0 0 3px rgba(55, 111, 244, 0.15);
+}
+.gz-input::placeholder {
+  color: var(--ink-40);
+}
+
 /* Force slightly rounded search bar corners despite universal override */
 .rounded-search-bar {
   border-radius: 6px !important;

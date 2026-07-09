@@ -18,17 +18,6 @@ const fieldLabel: React.CSSProperties = {
   marginBottom: "0.4rem",
 };
 
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "0.6rem 0.75rem",
-  border: "1px solid var(--rule-strong)",
-  background: "var(--paper)",
-  color: "var(--ink)",
-  fontFamily: "var(--font-body)",
-  fontSize: "14px",
-  outline: "none",
-};
-
 /**
  * Feature 3 — the public submission form. Every field is required, including
  * the mandatory "Website feedback". On submit it POSTs to /api/submit; the
@@ -95,23 +84,26 @@ export function SubmitForm() {
         flexDirection: "column",
         gap: "1.25rem",
         maxWidth: "640px",
-        margin: "1.5rem auto",
-        padding: "0 1.5rem",
+        margin: "1.75rem auto",
+        padding: "1.75rem",
+        border: "1px solid var(--rule)",
+        background: "var(--paper)",
+        boxShadow: "var(--shadow-fluent)",
       }}
     >
       <div>
         <label htmlFor="title" style={fieldLabel}>Title</label>
         <input
-          id="title" style={inputStyle} value={title} required maxLength={200}
+          id="title" className="gz-input" value={title} required maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Headline of the news article"
+          placeholder="Headline of your story"
         />
       </div>
 
       <div>
         <label htmlFor="content" style={fieldLabel}>Your story</label>
         <textarea
-          id="content" style={{ ...inputStyle, minHeight: "160px", resize: "vertical" }}
+          id="content" className="gz-input" style={{ minHeight: "160px", resize: "vertical" }}
           value={content} required maxLength={5000}
           onChange={(e) => setContent(e.target.value)}
           placeholder="Write your story here — this is what readers will see."
@@ -122,7 +114,7 @@ export function SubmitForm() {
         <div style={{ flex: "1 1 220px" }}>
           <label htmlFor="source" style={fieldLabel}>Your name / byline (optional)</label>
           <input
-            id="source" style={inputStyle} value={source} maxLength={120}
+            id="source" className="gz-input" value={source} maxLength={120}
             onChange={(e) => setSource(e.target.value)}
             placeholder="e.g. Aarav from E-Cell"
           />
@@ -130,7 +122,7 @@ export function SubmitForm() {
         <div style={{ flex: "0 1 160px" }}>
           <label htmlFor="category" style={fieldLabel}>Category</label>
           <select
-            id="category" style={inputStyle} value={category}
+            id="category" className="gz-input" value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
             {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -143,7 +135,7 @@ export function SubmitForm() {
         <input
           id="image" type="file" accept="image/*"
           onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-          style={{ ...inputStyle, padding: "0.5rem", cursor: "pointer" }}
+          className="gz-input" style={{ padding: "0.5rem", cursor: "pointer" }}
         />
         {image && (
           <p style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-60)", margin: "0.4rem 0 0" }}>
@@ -192,7 +184,7 @@ export function SubmitForm() {
           Website feedback <span style={{ color: "#c0392b" }}>*</span>
         </label>
         <textarea
-          id="feedback" style={{ ...inputStyle, minHeight: "80px", resize: "vertical" }}
+          id="feedback" className="gz-input" style={{ minHeight: "80px", resize: "vertical" }}
           value={feedback} required maxLength={1000}
           onChange={(e) => setFeedback(e.target.value)}
           placeholder="Required: tell us what you think of the site — anything we can improve?"

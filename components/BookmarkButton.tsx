@@ -12,36 +12,48 @@ import { useSaved } from "./SavedProvider";
  *              visitors are nudged to log in rather than hitting a dead button.
  *
  * Rendered as a sibling of the card's <a> (never nested inside it) so a click
- * bookmarks without also opening the article link.
+ * bookmarks without also opening the article link. Note: globals.css forces
+ * `border-radius: 0` everywhere, so this is intentionally a crisp square control
+ * (an editorial chip), not a pill — with a frosted backdrop so it stays legible
+ * over both paper and full-bleed images.
  */
 export function BookmarkButton({ articleId }: { articleId: string }) {
   const { savedIds, isSignedIn, toggle } = useSaved();
   const saved = savedIds.has(articleId);
 
-  const icon = (
-    <Bookmark
-      style={{ width: 16, height: 16 }}
-      strokeWidth={2}
-      color={saved ? "#376ff4" : "currentColor"}
-      fill={saved ? "#376ff4" : "none"}
-    />
-  );
-
   const baseStyle: React.CSSProperties = {
     display: "grid",
     placeItems: "center",
-    width: "30px",
-    height: "30px",
-    borderRadius: "9999px",
-    border: "1px solid var(--rule)",
-    background: "var(--paper)",
-    color: "var(--ink-60)",
+    width: "32px",
+    height: "32px",
+    border: `1px solid ${saved ? "#376ff4" : "var(--rule)"}`,
+    background: saved ? "#376ff4" : "color-mix(in srgb, var(--paper) 80%, transparent)",
+    color: saved ? "#ffffff" : "var(--ink-70)",
+    backdropFilter: "blur(6px)",
+    WebkitBackdropFilter: "blur(6px)",
+    boxShadow: saved
+      ? "0 2px 8px rgba(55,111,244,0.35)"
+      : "0 1px 4px rgba(15,27,61,0.14)",
     cursor: "pointer",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+    transition:
+      "background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease",
   };
 
+  const icon = (
+    <Bookmark
+      style={{ width: 15, height: 15 }}
+      strokeWidth={2.25}
+      color={saved ? "#ffffff" : "currentColor"}
+      fill={saved ? "#ffffff" : "none"}
+    />
+  );
+
+  // Tailwind: press-pop + cobalt hover accent when not saved.
+  const cls = saved
+    ? "active:scale-90"
+    : "active:scale-90 hover:text-[#376ff4] hover:border-[#376ff4]";
+
   if (!isSignedIn) {
-    // The modal opens on click; we still stop the event from bubbling to the card.
     return (
       <SignInButton mode="modal">
         <button
@@ -49,7 +61,7 @@ export function BookmarkButton({ articleId }: { articleId: string }) {
           aria-label="Sign in to save this story"
           onClick={(e) => e.stopPropagation()}
           style={baseStyle}
-          className="transition-colors hover:text-[#376ff4] hover:border-[#376ff4]"
+          className={cls}
         >
           {icon}
         </button>
@@ -68,7 +80,7 @@ export function BookmarkButton({ articleId }: { articleId: string }) {
         void toggle(articleId);
       }}
       style={baseStyle}
-      className="transition-colors hover:text-[#376ff4] hover:border-[#376ff4]"
+      className={cls}
     >
       {icon}
     </button>

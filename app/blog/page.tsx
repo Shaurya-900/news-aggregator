@@ -1,6 +1,8 @@
+import { Newspaper } from "lucide-react";
 import { getArticles } from "@/lib/db";
 import { PageHeader } from "@/components/PageHeader";
 import { FeedLayout } from "@/components/FeedLayout";
+import { EmptyState } from "@/components/EmptyState";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,7 +23,16 @@ export default async function BlogPage() {
         subtitle="Every update from the E-Cell — LinkedIn posts and internal stories, in one place."
       />
       <main style={{ maxWidth: "1100px", margin: "0 auto", padding: "0 0 2rem" }}>
-        <FeedLayout articles={articles} />
+        {articles.length === 0 ? (
+          <EmptyState
+            icon={<Newspaper style={{ width: 34, height: 34 }} strokeWidth={1.5} />}
+            title="No E-Cell posts yet"
+            body="Once the E-Cell publishes on LinkedIn or an admin adds an internal post, it'll appear here."
+            cta={{ href: "/", label: "Back to the feed" }}
+          />
+        ) : (
+          <FeedLayout articles={articles} />
+        )}
       </main>
     </div>
   );
