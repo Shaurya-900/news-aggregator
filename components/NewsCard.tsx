@@ -151,11 +151,17 @@ export function NewsCard({
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
+            rowGap: "4px",
             gap: "6px",
             fontFamily: "var(--font-label)",
             fontSize: "11px",
             fontWeight: 600,
             letterSpacing: "0.12em",
+            // Imageless cards (highlights with no picture) put this row directly
+            // under the absolutely-positioned bookmark button; reserve space on
+            // the right so the category pill can't render underneath it.
+            paddingRight: article.image ? undefined : "2.25rem",
           }}
           className="uppercase"
         >

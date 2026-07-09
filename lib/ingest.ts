@@ -2,7 +2,16 @@ import Parser from "rss-parser";
 import { ensureSchema, insertArticle, type ArticleInput } from "./db";
 import type { Category } from "./types";
 
-/** RSS sources to aggregate. Add or remove feeds here. */
+/**
+ * RSS sources to aggregate. Add or remove feeds here.
+ *
+ * Every feed below was verified reachable (HTTP 200 with a non-empty body)
+ * and confirmed to carry real per-item images (via `media:content`,
+ * `<enclosure>`, or an `<img>` in the body that extractImage() falls back to)
+ * — some plausible-looking feeds were tried and rejected: inc42.com/feed
+ * returns 200 with an empty body, yourstory.com/feed and
+ * news.crunchbase.com/feed both 403 (bot-blocked).
+ */
 const RSS_FEEDS = [
   "https://techcrunch.com/feed/",
   "https://thestartupmag.com/feed",
@@ -13,6 +22,11 @@ const RSS_FEEDS = [
   "https://b2b.economictimes.indiatimes.com/rss/startup",
   "https://b2b.economictimes.indiatimes.com/rss/makers",
   "https://www.nytimes.com/svc/collections/v1/publish/https://www.nytimes.com/section/business/economy/rss.xml",
+  "https://venturebeat.com/feed",
+  "https://thenextweb.com/feed",
+  "https://www.wired.com/feed/rss",
+  "https://www.theverge.com/rss/index.xml",
+  "https://mashable.com/feeds/rss/all",
 ];
 
 /**
@@ -215,54 +229,88 @@ export interface IngestResult {
   durationMs: number;
 }
 
+interface FeedFetchResult {
+  itemsSeen: number;
+  inserted: number;
+  skippedExisting: number;
+  error?: { feed: string; message: string };
+}
+
+/** Fetch + upsert a single feed. Never throws — errors come back in the result. */
+async function ingestOneFeed(feedUrl: string): Promise<FeedFetchResult> {
+  try {
+    const feed = await parser.parseURL(feedUrl);
+    const source = feed.title || new URL(feedUrl).hostname;
+
+    let itemsSeen = 0;
+    let inserted = 0;
+    let skippedExisting = 0;
+
+    for (const item of feed.items as FeedItem[]) {
+      if (!item.title || !item.link) continue;
+
+      const summary = buildSummary(item);
+      const haystack = `${item.title} ${summary}`;
+      if (!matchesRelevance(haystack)) continue;
+
+      itemsSeen++;
+
+      const article: ArticleInput = {
+        title: stripHtml(item.title),
+        summary,
+        source,
+        url: item.link,
+        published_date: toISODate(item),
+        category: categorize(`${haystack} ${source}`),
+        image_url: extractImage(item),
+      };
+
+      const wasInserted = await insertArticle(article);
+      if (wasInserted) inserted++;
+      else skippedExisting++;
+    }
+
+    return { itemsSeen, inserted, skippedExisting };
+  } catch (error) {
+    return {
+      itemsSeen: 0,
+      inserted: 0,
+      skippedExisting: 0,
+      error: {
+        feed: feedUrl,
+        message: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
+}
+
 /**
  * Fetch all feeds, filter + categorize the items, and upsert them into Turso.
  * Designed to be safe to run repeatedly (dedupes by URL) and resilient to a
  * single feed failing.
+ *
+ * Feeds are fetched in parallel, not sequentially: each feed's parser call has
+ * its own 15s timeout, and with a growing feed list a sequential loop's
+ * worst-case runtime (feeds × 15s) could exceed the cron route's 60s
+ * maxDuration and get killed mid-run. Parallel fetches keep the worst case
+ * around a single feed's timeout regardless of how many feeds are configured.
  */
 export async function ingestFeeds(): Promise<IngestResult> {
   const startedAt = Date.now();
   await ensureSchema();
+
+  const results = await Promise.all(RSS_FEEDS.map(ingestOneFeed));
 
   let itemsSeen = 0;
   let inserted = 0;
   let skippedExisting = 0;
   const errors: { feed: string; message: string }[] = [];
 
-  for (const feedUrl of RSS_FEEDS) {
-    try {
-      const feed = await parser.parseURL(feedUrl);
-      const source = feed.title || new URL(feedUrl).hostname;
-
-      for (const item of feed.items as FeedItem[]) {
-        if (!item.title || !item.link) continue;
-
-        const summary = buildSummary(item);
-        const haystack = `${item.title} ${summary}`;
-        if (!matchesRelevance(haystack)) continue;
-
-        itemsSeen++;
-
-        const article: ArticleInput = {
-          title: stripHtml(item.title),
-          summary,
-          source,
-          url: item.link,
-          published_date: toISODate(item),
-          category: categorize(`${haystack} ${source}`),
-          image_url: extractImage(item),
-        };
-
-        const wasInserted = await insertArticle(article);
-        if (wasInserted) inserted++;
-        else skippedExisting++;
-      }
-    } catch (error) {
-      errors.push({
-        feed: feedUrl,
-        message: error instanceof Error ? error.message : String(error),
-      });
-    }
+  for (const result of results) {
+    itemsSeen += result.itemsSeen;
+    inserted += result.inserted;
+    skippedExisting += result.skippedExisting;
+    if (result.error) errors.push(result.error);
   }
 
   return {

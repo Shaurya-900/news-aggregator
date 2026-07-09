@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowIcon } from "./ArrowIcon";
+import { BookmarkButton } from "./BookmarkButton";
 import type { Article } from "@/lib/types";
 
 interface FeaturedTextPanelProps {
@@ -127,13 +128,18 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
         </div>
       </div>
 
+      {/* Bookmark overlay — sibling of the link so a click saves, not navigates. */}
+      <div style={{ position: "absolute", top: "3rem", right: "0.75rem", zIndex: 5 }}>
+        <BookmarkButton articleId={article.id} />
+      </div>
+
       {/* rotating article */}
       <AnimatePresence mode="wait">
         <motion.a
           key={article.id}
           href={article.url}
-          target="_blank"
-          rel="noopener noreferrer"
+          target={article.url.startsWith("/") ? undefined : "_blank"}
+          rel={article.url.startsWith("/") ? undefined : "noopener noreferrer"}
           initial={{ opacity: 0, y: 8 }}
           animate={{
             opacity: 1,
@@ -149,6 +155,7 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
               fontFamily: "var(--font-label)",
               fontWeight: 600,
               letterSpacing: "0.12em",
+              paddingRight: "2.25rem",
             }}
           >
             {article.source} · {formatDate(article.published_date)} ·{" "}

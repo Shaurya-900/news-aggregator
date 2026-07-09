@@ -92,7 +92,9 @@ export function SubmitForm() {
       }}
     >
       <div>
-        <label htmlFor="title" style={fieldLabel}>Title</label>
+        <label htmlFor="title" style={fieldLabel}>
+          Title <span style={{ color: "#c0392b" }}>*</span>
+        </label>
         <input
           id="title" className="gz-input" value={title} required maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
@@ -101,7 +103,9 @@ export function SubmitForm() {
       </div>
 
       <div>
-        <label htmlFor="content" style={fieldLabel}>Your story</label>
+        <label htmlFor="content" style={fieldLabel}>
+          Your story <span style={{ color: "#c0392b" }}>*</span>
+        </label>
         <textarea
           id="content" className="gz-input" style={{ minHeight: "160px", resize: "vertical" }}
           value={content} required maxLength={5000}

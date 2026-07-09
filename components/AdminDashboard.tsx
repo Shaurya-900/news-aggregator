@@ -156,10 +156,8 @@ export function AdminDashboard({
   const visiblePosts = posts.filter((p) => p.status !== "REJECTED");
 
   return (
-    <div
-      className="h-full grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-3 p-3"
-      style={{ height: "100%" }}
-    >
+    <div className="grid grid-cols-1 lg:grid-cols-2 lg:h-full lg:grid-rows-2 gap-3 p-3">
+
       {/* Errors float as a toast so they never disturb the fixed quadrant grid. */}
       {error && (
         <div
@@ -187,18 +185,18 @@ export function AdminDashboard({
         <h2 style={sectionTitle}>Add a Post</h2>
         <form onSubmit={addPost} style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
           <div>
-            <label style={label} htmlFor="ap-title">Title</label>
+            <label style={label} htmlFor="ap-title">Title <span style={{ color: "#c0392b" }}>*</span></label>
             <input id="ap-title" className="gz-input" required value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </div>
           <div style={{ display: "flex", gap: "0.9rem", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 240px" }}>
-              <label style={label} htmlFor="ap-url">Source URL</label>
+              <label style={label} htmlFor="ap-url">Source URL <span style={{ color: "#c0392b" }}>*</span></label>
               <input id="ap-url" type="url" className="gz-input" required value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })} />
             </div>
             <div style={{ flex: "1 1 160px" }}>
-              <label style={label} htmlFor="ap-source">Source name</label>
+              <label style={label} htmlFor="ap-source">Source name <span style={{ color: "#c0392b" }}>*</span></label>
               <input id="ap-source" className="gz-input" required value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })} />
             </div>
@@ -211,7 +209,7 @@ export function AdminDashboard({
             </div>
           </div>
           <div>
-            <label style={label} htmlFor="ap-summary">Summary</label>
+            <label style={label} htmlFor="ap-summary">Summary <span style={{ color: "#c0392b" }}>*</span></label>
             <textarea id="ap-summary" className="gz-input" style={{ minHeight: "80px", resize: "vertical" }}
               required value={form.summary}
               onChange={(e) => setForm({ ...form, summary: e.target.value })} />

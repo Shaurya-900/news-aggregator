@@ -15,6 +15,25 @@ const nextConfig = {
   // images: {
   //   remotePatterns: [{ protocol: "https", hostname: "**" }],
   // },
+
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          // Prevents the site from being embedded in a hostile <iframe> for
+          // clickjacking (e.g. a fake "sign in" overlay over real buttons).
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // Stops browsers from MIME-sniffing a response into an unintended
+          // (e.g. executable) content type.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Don't leak our full URL (which can include query strings) to
+          // third-party sites when a link is clicked.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

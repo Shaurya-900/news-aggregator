@@ -47,15 +47,17 @@ export default async function AdminPage() {
     getFeedbackAnalytics(),
   ]);
 
-  // Full-height shell: header on top, dashboard fills the rest with no page
-  // scroll — the four panels scroll internally instead (see AdminDashboard).
+  // Full-height, no-scroll 2x2 quadrant shell — but only at desktop widths.
+  // On mobile the 4 panels stack in one column; forcing 100vh+hidden there
+  // would clip the bottom panels with no way to reach them, so mobile falls
+  // back to normal page scroll (see AdminDashboard's responsive grid).
   return (
-    <div style={{ height: "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className="flex flex-col lg:h-screen lg:overflow-hidden">
       <PageHeader
         title="Admin Dashboard"
         subtitle="Add posts, review submissions, and read feedback — all on one screen."
       />
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div className="lg:flex-1 lg:min-h-0">
         <AdminDashboard
           initialPending={pending}
           initialPosts={allPosts}

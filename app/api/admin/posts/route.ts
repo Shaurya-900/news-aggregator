@@ -51,6 +51,14 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "URL must be a valid http(s) link." }, { status: 400 });
   }
+  if (imageUrl) {
+    try {
+      const parsedImage = new URL(imageUrl);
+      if (parsedImage.protocol !== "http:" && parsedImage.protocol !== "https:") throw new Error();
+    } catch {
+      return NextResponse.json({ error: "Image URL must be a valid http(s) link." }, { status: 400 });
+    }
+  }
   if (!VALID_CATEGORIES.has(category)) {
     return NextResponse.json({ error: "Unknown category." }, { status: 400 });
   }

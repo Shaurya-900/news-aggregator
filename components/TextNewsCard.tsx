@@ -55,11 +55,16 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
+            rowGap: "4px",
             gap: 5,
             fontFamily: "var(--font-label)",
             fontSize: "11px",
             fontWeight: 600,
             letterSpacing: "0.12em",
+            // Reserve space so a long source name can't render underneath the
+            // absolutely-positioned bookmark button in the top-right corner.
+            paddingRight: "1.75rem",
           }}
           className="uppercase"
         >
