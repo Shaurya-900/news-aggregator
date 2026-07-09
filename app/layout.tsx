@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { ClerkProvider } from "@clerk/nextjs";
 import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
+import { SavedProvider } from "@/components/SavedProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,20 +22,24 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: some browser extensions inject attributes onto
-    // <html>/<body> before React hydrates (e.g. data-* channel ids). That's
-    // outside our control and harmless, so we tell React not to warn about
-    // attribute mismatches on these two elements.
-    <html lang="en" suppressHydrationWarning>
-      <body
-        suppressHydrationWarning
-        className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} ${unifraktur.variable} min-h-screen font-sans antialiased`}
-      >
-        <Script id="theme-init" strategy="beforeInteractive">
-          {themeInitScript}
-        </Script>
-        {children}
-      </body>
-    </html>
+    // ClerkProvider makes auth state available to every client component
+    // (useUser, <UserButton/>, etc.) and every server call to auth().
+    <ClerkProvider>
+      {/* suppressHydrationWarning: some browser extensions inject attributes
+          onto <html>/<body> before React hydrates (e.g. data-* channel ids).
+          That's outside our control and harmless, so we tell React not to warn
+          about attribute mismatches on these two elements. */}
+      <html lang="en" suppressHydrationWarning>
+        <body
+          suppressHydrationWarning
+          className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} ${unifraktur.variable} min-h-screen font-sans antialiased`}
+        >
+          <Script id="theme-init" strategy="beforeInteractive">
+            {themeInitScript}
+          </Script>
+          <SavedProvider>{children}</SavedProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ECellLogo } from "./ECellLogo";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserNav } from "./UserNav";
 import { Search, X, ChevronDown } from "lucide-react";
 
 interface GlassHeaderProps {
@@ -67,13 +68,6 @@ export function GlassHeader({
     });
   };
 
-  const formatMobileDate = (date: Date) => {
-    return date.toLocaleDateString("en-IN", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
-  };
 
   return (
     <header
@@ -125,10 +119,8 @@ export function GlassHeader({
           Shiv Nadar University · E-Cell
         </span>
 
-        <div
-          className="hidden sm:flex items-center justify-end gap-3"
-          style={{ width: "220px" }}
-        >
+        <div className="hidden sm:flex items-center justify-end gap-3">
+          <UserNav />
           <span
             suppressHydrationWarning
             style={{
@@ -139,6 +131,7 @@ export function GlassHeader({
               textTransform: "uppercase",
               color: "var(--ink-60)",
             }}
+            className="hidden lg:inline"
           >
             {formatDate(new Date())}
           </span>
@@ -149,19 +142,7 @@ export function GlassHeader({
         <div className="flex sm:hidden items-center justify-between w-full">
           <ECellLogo className="h-7 w-auto opacity-80" />
           <div className="flex items-center gap-3">
-            <span
-              suppressHydrationWarning
-              style={{
-                fontFamily: "var(--font-label)",
-                fontSize: "11px",
-                fontWeight: 600,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                color: "var(--ink-60)",
-              }}
-            >
-              {formatMobileDate(new Date())}
-            </span>
+            <UserNav />
             <ThemeToggle />
           </div>
         </div>

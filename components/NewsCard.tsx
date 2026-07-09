@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import type { Article } from "@/lib/types";
+import { BookmarkButton } from "./BookmarkButton";
 
 interface NewsCardProps {
   article: Article;
@@ -54,6 +55,7 @@ export function NewsCard({
       }}
       exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
       style={{
+        position: "relative",
         borderBottom: "1px solid var(--rule)",
         padding: "0.8rem",
         paddingBottom: "1.2rem",
@@ -64,6 +66,11 @@ export function NewsCard({
       }}
       className="group hover:-translate-y-[2px] hover:shadow-[0_10px_28px_rgba(22,46,147,0.35)] cursor-pointer"
     >
+      {/* Bookmark overlay — sits above the link so a click saves, not navigates. */}
+      <div style={{ position: "absolute", top: "0.6rem", right: "0.6rem", zIndex: 5 }}>
+        <BookmarkButton articleId={article.id} />
+      </div>
+
       <a
         href={article.url}
         target="_blank"

@@ -7,6 +7,16 @@ export type Filter = (typeof CATEGORIES)[number];
 // for items the ingestion pipeline can't confidently bucket.
 export type Category = Exclude<Filter, "All"> | "General";
 
+// Where an article came from. Drives which surface it shows on:
+//   - "rss"      → the RSS ingestion pipeline (default, auto-approved)
+//   - "linkedin" → the E-Cell's LinkedIn posts (shown on /blog)
+//   - "user"     → submitted by a visitor via /submit (needs admin approval)
+export type SourceType = "rss" | "linkedin" | "user";
+
+// Moderation state. Only "APPROVED" articles appear on the public feed.
+// RSS + LinkedIn items are born "APPROVED"; user submissions start "PENDING".
+export type ArticleStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 /**
  * Canonical article shape used across the UI.
  *
@@ -24,6 +34,13 @@ export interface Article {
   published_date: string; // ISO 8601 string
   category: Category;
   image?: string;
+  // Added in v3 (saved posts / LinkedIn / submissions). Optional so older code
+  // paths and mock data that don't set them still type-check.
+  sourceType?: SourceType;
+  status?: ArticleStatus;
+  // True when the currently signed-in user has bookmarked this article. The API
+  // sets this per-request; it is not a column on the articles table.
+  saved?: boolean;
 }
 
 export interface NewsResponse {

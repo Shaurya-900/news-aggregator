@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const articles = await getArticles();
+    // Public feed = approved articles, minus the E-Cell's LinkedIn posts (those
+    // live on /blog). Approved user submissions DO appear here.
+    const articles = await getArticles({ excludeSourceTypes: ["linkedin"] });
 
     const payload: NewsResponse = {
       articles,
