@@ -6,12 +6,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/blog — the E-Cell's LinkedIn posts, newest first. Same shape as
- * /api/news so the blog page can reuse FeedLayout unchanged.
+ * GET /api/blog — the permanent E-Cell archive: every E-Cell post (LinkedIn +
+ * internal), newest first, regardless of whether it's still an active highlight.
+ * Same shape as /api/news so the page can reuse FeedLayout unchanged.
  */
 export async function GET() {
   try {
-    const articles = await getArticles({ sourceTypes: ["linkedin"] });
+    const articles = await getArticles({ sourceTypes: ["linkedin", "ecell"] });
 
     const payload: NewsResponse = {
       articles,

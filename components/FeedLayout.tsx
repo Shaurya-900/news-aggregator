@@ -6,6 +6,7 @@ import { TextNewsCard } from "./TextNewsCard";
 import { FeaturedTextPanel } from "./FeaturedTextPanel";
 import { DidYouKnowStrip } from "./DidYouKnow";
 import type { Article } from "@/lib/types";
+import { isActiveHighlight } from "@/lib/highlight";
 
 interface FeedLayoutProps {
   articles: Article[];
@@ -25,8 +26,15 @@ const SECTION_LABEL: React.CSSProperties = {
 };
 
 export function FeedLayout({ articles }: FeedLayoutProps) {
-  const withImage = articles.filter((a) => a.image);
-  const withoutImage = articles.filter((a) => !a.image);
+  // Active E-Cell highlights (flagged + within the 2-day window) are pulled out
+  // into a distinct strip at the top; everything else — including highlights
+  // that have aged past 2 days — flows through the normal editorial layout.
+  const highlights = articles.filter((a) => isActiveHighlight(a));
+  const highlightIds = new Set(highlights.map((h) => h.id));
+  const rest = articles.filter((a) => !highlightIds.has(a.id));
+
+  const withImage = rest.filter((a) => a.image);
+  const withoutImage = rest.filter((a) => !a.image);
 
   if (articles.length === 0) {
     return (
@@ -60,6 +68,31 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
 
   return (
     <div style={{ padding: "0 0 2rem" }}>
+      {/* E-Cell Highlights — featured strip above the regular feed */}
+      {highlights.length > 0 && (
+        <section style={{ padding: "1rem 1.5rem 0.5rem" }}>
+          <span style={SECTION_LABEL}>E-Cell Highlights</span>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "1.5rem",
+            }}
+          >
+            <AnimatePresence mode="popLayout">
+              {highlights.map((article, index) => (
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  index={index}
+                  highlight
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
+
       {/* Mobile Feed Layout */}
       <div
         className="flex flex-col gap-5 sm:hidden"

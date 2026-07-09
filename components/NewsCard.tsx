@@ -10,6 +10,8 @@ interface NewsCardProps {
   featured?: boolean;
   /** Top Stories articles get a newspaper-style drop cap on the summary. */
   dropcap?: boolean;
+  /** E-Cell Highlight styling: accent border + ribbon. */
+  highlight?: boolean;
 }
 
 function formatDate(iso: string): string {
@@ -27,6 +29,7 @@ export function NewsCard({
   index,
   featured = false,
   dropcap = false,
+  highlight = false,
 }: NewsCardProps) {
   const headlineClass = featured
     ? "text-2xl sm:text-3xl leading-[1.1] text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-3"
@@ -35,6 +38,11 @@ export function NewsCard({
   const summaryBase = featured
     ? "text-sm leading-relaxed"
     : "text-xs leading-relaxed";
+  // Internal (user-written) stories have a relative /story/... url — open those
+  // in the same tab and without the external-link rel. External news opens in a
+  // new tab as before.
+  const isInternal = article.url.startsWith("/");
+
   // Only drop-cap summaries that open with a letter/digit — a giant floated
   // quotation mark or dash reads as a rendering glitch, not typography.
   const showDropcap = dropcap && /^[A-Za-z0-9]/.test(article.summary ?? "");
@@ -63,9 +71,38 @@ export function NewsCard({
         transition:
           "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
         willChange: "transform",
+        // E-Cell Highlight: accent frame so it reads as featured, not a normal
+        // card. Extra top padding clears the absolutely-positioned ribbon.
+        ...(highlight && {
+          border: "1px solid #376ff4",
+          borderLeft: "3px solid #376ff4",
+          background: "rgba(55,111,244,0.04)",
+          paddingTop: "2.1rem",
+        }),
       }}
       className="group hover:-translate-y-[2px] hover:shadow-[0_10px_28px_rgba(22,46,147,0.35)] cursor-pointer"
     >
+      {highlight && (
+        <span
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            zIndex: 5,
+            background: "#376ff4",
+            color: "#fff",
+            fontFamily: "var(--font-label)",
+            fontSize: "10px",
+            fontWeight: 700,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            padding: "3px 8px",
+          }}
+        >
+          ★ E-Cell Highlight
+        </span>
+      )}
+
       {/* Bookmark overlay — sits above the link so a click saves, not navigates. */}
       <div style={{ position: "absolute", top: "0.6rem", right: "0.6rem", zIndex: 5 }}>
         <BookmarkButton articleId={article.id} />
@@ -73,8 +110,8 @@ export function NewsCard({
 
       <a
         href={article.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={isInternal ? undefined : "_blank"}
+        rel={isInternal ? undefined : "noopener noreferrer"}
         // px-4 on mobile gives the text breathing room from the screen edge;
         // sm:px-0 removes it on desktop, where the column layout already spaces
         // things out. The image cancels this padding (below) to stay full-bleed.

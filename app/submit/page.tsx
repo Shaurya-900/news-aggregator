@@ -18,8 +18,8 @@ export default async function SubmitPage() {
   return (
     <div style={{ minHeight: "100vh" }}>
       <PageHeader
-        title="Submit a Story"
-        subtitle="Share news with the E-Cell community. Submissions are reviewed before they go live."
+        title="Write a Story"
+        subtitle="Write your own story and add a cover image. Submissions are reviewed before they go live."
       />
       <SubmitForm />
     </div>

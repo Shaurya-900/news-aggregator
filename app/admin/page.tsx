@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { getUserId, isAdmin } from "@/lib/auth";
-import { getPendingArticles } from "@/lib/db";
+import {
+  getAllArticles,
+  getFeedbackAnalytics,
+  getPendingArticles,
+} from "@/lib/db";
 import { PageHeader } from "@/components/PageHeader";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
@@ -37,15 +41,27 @@ export default async function AdminPage() {
     );
   }
 
-  const pending = await getPendingArticles();
+  const [pending, allPosts, feedback] = await Promise.all([
+    getPendingArticles(),
+    getAllArticles(),
+    getFeedbackAnalytics(),
+  ]);
 
+  // Full-height shell: header on top, dashboard fills the rest with no page
+  // scroll — the four panels scroll internally instead (see AdminDashboard).
   return (
-    <div style={{ minHeight: "100vh" }}>
+    <div style={{ height: "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <PageHeader
-        title="Pending Submissions"
-        subtitle="Review community-submitted stories. Approving one publishes it to the main feed."
+        title="Admin Dashboard"
+        subtitle="Add posts, review submissions, and read feedback — all on one screen."
       />
-      <AdminDashboard initialPending={pending} />
+      <div style={{ flex: 1, minHeight: 0 }}>
+        <AdminDashboard
+          initialPending={pending}
+          initialPosts={allPosts}
+          initialFeedback={feedback}
+        />
+      </div>
     </div>
   );
 }

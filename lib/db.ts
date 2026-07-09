@@ -69,6 +69,8 @@ export async function ensureSchema(): Promise<void> {
         source_type    TEXT NOT NULL DEFAULT 'rss',
         status         TEXT NOT NULL DEFAULT 'APPROVED',
         submitted_by   TEXT,
+        is_highlight   INTEGER NOT NULL DEFAULT 0,
+        highlight_at   TEXT,
         created_at     TEXT NOT NULL DEFAULT (datetime('now'))
       )`,
   );
@@ -93,6 +95,11 @@ export async function ensureSchema(): Promise<void> {
     status:
       "ALTER TABLE articles ADD COLUMN status TEXT NOT NULL DEFAULT 'APPROVED'",
     submitted_by: "ALTER TABLE articles ADD COLUMN submitted_by TEXT",
+    // Highlights (Step 3): is_highlight marks E-Cell/LinkedIn posts; highlight_at
+    // stamps when it became a highlight, so the feed can expire it after 2 days.
+    is_highlight:
+      "ALTER TABLE articles ADD COLUMN is_highlight INTEGER NOT NULL DEFAULT 0",
+    highlight_at: "ALTER TABLE articles ADD COLUMN highlight_at TEXT",
     created_at:
       "ALTER TABLE articles ADD COLUMN created_at TEXT DEFAULT (datetime('now'))",
   };
@@ -128,10 +135,20 @@ export async function ensureSchema(): Promise<void> {
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id    TEXT,
         article_id INTEGER,
+        rating     INTEGER,
         message    TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       )`,
   );
+
+  // `rating` (the 1–10 slider score) was added after `feedback` first shipped,
+  // so backfill the column on databases that predate it. Nullable: older text-
+  // only feedback rows simply have no score and are skipped in the average.
+  const feedbackInfo = await turso.execute("PRAGMA table_info(feedback)");
+  const feedbackColumns = new Set(feedbackInfo.rows.map((r) => String(r.name)));
+  if (!feedbackColumns.has("rating")) {
+    await turso.execute("ALTER TABLE feedback ADD COLUMN rating INTEGER");
+  }
 
   // Ensure the upsert target and the ordering index exist. The unique index is
   // best-effort — it only fails if the table already holds duplicate URLs.
@@ -163,6 +180,9 @@ export interface ArticleInput {
   source_type?: SourceType;
   status?: ArticleStatus;
   submitted_by?: string | null;
+  // Highlight plumbing (Step 3). Defaults: not a highlight, no timestamp.
+  is_highlight?: boolean;
+  highlight_at?: string | null;
 }
 
 /**
@@ -176,8 +196,8 @@ export async function insertArticle(
   const result = await turso.execute({
     sql: `INSERT INTO articles
             (title, summary, source, url, published_date, category, image_url,
-             source_type, status, submitted_by)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             source_type, status, submitted_by, is_highlight, highlight_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(url) DO NOTHING`,
     args: [
       article.title,
@@ -190,6 +210,8 @@ export async function insertArticle(
       article.source_type ?? "rss",
       article.status ?? "APPROVED",
       article.submitted_by ?? null,
+      article.is_highlight ? 1 : 0,
+      article.highlight_at ?? null,
     ],
   });
   if (result.rowsAffected === 0) return null;
@@ -199,7 +221,7 @@ export async function insertArticle(
 // Column list shared by every article query so the shapes stay in sync. `id`
 // uses the real primary key (not rowid) because saved_posts references it.
 const ARTICLE_COLUMNS = `id, title, summary, source, url, published_date,
-  category, image_url, source_type, status`;
+  category, image_url, source_type, status, is_highlight, highlight_at`;
 
 export interface GetArticlesOptions {
   limit?: number;
@@ -277,6 +299,8 @@ function mapRowToArticle(row: Record<string, unknown>): Article {
     image: (row.image_url as string) || undefined,
     sourceType: ((row.source_type as SourceType) ?? "rss") satisfies SourceType,
     status: ((row.status as ArticleStatus) ?? "APPROVED") satisfies ArticleStatus,
+    isHighlight: Number(row.is_highlight) === 1,
+    highlightAt: (row.highlight_at as string) || null,
   };
 }
 
@@ -362,40 +386,62 @@ export async function getSavedArticles(userId: string): Promise<Article[]> {
 export interface SubmissionInput {
   title: string;
   content: string;
-  url: string;
+  /** Byline / who wrote it. Not an external publication anymore. */
+  source: string;
+  category: Category;
+  /** Optional uploaded image URL (Vercel Blob). */
+  imageUrl?: string | null;
   feedback: string;
+  /** 1–10 website-experience slider score. */
+  rating: number;
   submittedBy: string;
 }
 
 /**
- * Record a user-submitted article (status PENDING) plus its mandatory feedback,
- * in one call. Returns the new article id, or null if the URL already exists.
+ * Record a user-*written* article (status PENDING) plus its mandatory feedback
+ * (text + slider rating), in one call. Users write the story themselves — there
+ * is no external URL — so we mint an internal permalink (/story/<uuid>) which
+ * the article page resolves. Returns the new article id.
  */
 export async function insertSubmission(
   input: SubmissionInput,
 ): Promise<number | null> {
   await ensureSchemaOnce();
+  // Internal permalink — unique, satisfies the NOT NULL/UNIQUE url column, and
+  // routes to app/story/[slug]. No collisions, so submissions never 409.
+  const internalUrl = `/story/${crypto.randomUUID()}`;
+
   const articleId = await insertArticle({
     title: input.title,
     summary: input.content,
-    source: "Community submission",
-    url: input.url,
+    source: input.source,
+    url: internalUrl,
     published_date: new Date().toISOString(),
-    category: "General",
+    category: input.category,
+    image_url: input.imageUrl ?? null,
     source_type: "user",
     status: "PENDING",
     submitted_by: input.submittedBy,
   });
 
-  // Feedback is required by the form, so always store it — even on a duplicate
-  // URL — so no feedback is silently lost.
   const turso = getTurso();
   await turso.execute({
-    sql: "INSERT INTO feedback (user_id, article_id, message) VALUES (?, ?, ?)",
-    args: [input.submittedBy, articleId, input.feedback],
+    sql: "INSERT INTO feedback (user_id, article_id, rating, message) VALUES (?, ?, ?, ?)",
+    args: [input.submittedBy, articleId, input.rating, input.feedback],
   });
 
   return articleId;
+}
+
+/** Look up a single article by its (internal or external) url — for /story. */
+export async function getArticleByUrl(url: string): Promise<Article | null> {
+  const turso = getTurso();
+  await ensureSchemaOnce();
+  const { rows } = await turso.execute({
+    sql: `SELECT ${ARTICLE_COLUMNS} FROM articles WHERE url = ? LIMIT 1`,
+    args: [url],
+  });
+  return rows.length ? mapRowToArticle(rows[0]) : null;
 }
 
 /** All submissions awaiting moderation, oldest first (FIFO queue for admins). */
@@ -414,4 +460,98 @@ export async function setArticleStatus(
     args: [status, articleId],
   });
   return result.rowsAffected > 0;
+}
+
+// ── Step 2 helpers: admin post management + analytics ───────────────────────
+
+/**
+ * Every article regardless of status, newest first — the admin "master list".
+ * Includes PENDING and REJECTED so admins can see (and restore) everything.
+ */
+export async function getAllArticles(limit = 500): Promise<Article[]> {
+  const turso = getTurso();
+  await ensureSchemaOnce();
+  const { rows } = await turso.execute({
+    sql: `SELECT ${ARTICLE_COLUMNS} FROM articles
+       ORDER BY created_at DESC LIMIT ?`,
+    args: [limit],
+  });
+  return rows.map(mapRowToArticle);
+}
+
+/**
+ * Soft-delete: flip status to REJECTED so the post drops off every public feed
+ * but the row (and its history) survives and can be restored. Returns true if a
+ * row changed.
+ */
+export async function softDeleteArticle(articleId: number): Promise<boolean> {
+  return setArticleStatus(articleId, "REJECTED");
+}
+
+export interface AdminPostInput {
+  title: string;
+  summary: string;
+  source: string;
+  url: string;
+  category: Category;
+  image_url?: string | null;
+  isHighlight?: boolean;
+}
+
+/**
+ * Admin manually adds a post from the dashboard. Stored APPROVED (trusted) and
+ * source_type "ecell". If flagged a highlight, we stamp highlight_at = now so
+ * the 2-day expiry clock starts. Returns the new id, or null on duplicate URL.
+ */
+export async function adminCreatePost(
+  input: AdminPostInput,
+): Promise<number | null> {
+  await ensureSchemaOnce();
+  return insertArticle({
+    title: input.title,
+    summary: input.summary,
+    source: input.source,
+    url: input.url,
+    published_date: new Date().toISOString(),
+    category: input.category,
+    image_url: input.image_url ?? null,
+    source_type: "ecell",
+    status: "APPROVED",
+    is_highlight: input.isHighlight ?? false,
+    highlight_at: input.isHighlight ? new Date().toISOString() : null,
+  });
+}
+
+export interface FeedbackAnalytics {
+  average: number | null; // null when no rated feedback yet
+  count: number; // number of rated submissions
+  items: { rating: number | null; message: string; created_at: string }[];
+}
+
+/**
+ * Feedback analytics for the dashboard: average slider score, how many ratings,
+ * and the list of text comments (newest first). Rows with a null rating still
+ * appear in `items` but are excluded from the average.
+ */
+export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
+  const turso = getTurso();
+  await ensureSchemaOnce();
+
+  const agg = await turso.execute(
+    "SELECT AVG(rating) AS average, COUNT(rating) AS count FROM feedback WHERE rating IS NOT NULL",
+  );
+  const { rows } = await turso.execute(
+    "SELECT rating, message, created_at FROM feedback ORDER BY created_at DESC LIMIT 200",
+  );
+
+  const averageRaw = agg.rows[0]?.average;
+  return {
+    average: averageRaw == null ? null : Number(averageRaw),
+    count: Number(agg.rows[0]?.count ?? 0),
+    items: rows.map((r) => ({
+      rating: r.rating == null ? null : Number(r.rating),
+      message: String(r.message ?? ""),
+      created_at: String(r.created_at ?? ""),
+    })),
+  };
 }

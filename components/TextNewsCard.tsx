@@ -46,8 +46,8 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
 
       <a
         href={article.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={article.url.startsWith("/") ? undefined : "_blank"}
+        rel={article.url.startsWith("/") ? undefined : "noopener noreferrer"}
         style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}
       >
         {/* Source + date */}

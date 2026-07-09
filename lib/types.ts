@@ -9,9 +9,10 @@ export type Category = Exclude<Filter, "All"> | "General";
 
 // Where an article came from. Drives which surface it shows on:
 //   - "rss"      → the RSS ingestion pipeline (default, auto-approved)
-//   - "linkedin" → the E-Cell's LinkedIn posts (shown on /blog)
+//   - "linkedin" → the E-Cell's LinkedIn posts (ingested as highlights)
+//   - "ecell"    → internal posts an admin adds manually in the dashboard
 //   - "user"     → submitted by a visitor via /submit (needs admin approval)
-export type SourceType = "rss" | "linkedin" | "user";
+export type SourceType = "rss" | "linkedin" | "ecell" | "user";
 
 // Moderation state. Only "APPROVED" articles appear on the public feed.
 // RSS + LinkedIn items are born "APPROVED"; user submissions start "PENDING".
@@ -38,6 +39,10 @@ export interface Article {
   // paths and mock data that don't set them still type-check.
   sourceType?: SourceType;
   status?: ArticleStatus;
+  // E-Cell Highlight (Step 3): whether this post is currently featured, and the
+  // ISO timestamp it became a highlight (drives the 2-day expiry in the feed).
+  isHighlight?: boolean;
+  highlightAt?: string | null;
   // True when the currently signed-in user has bookmarked this article. The API
   // sets this per-request; it is not a column on the articles table.
   saved?: boolean;

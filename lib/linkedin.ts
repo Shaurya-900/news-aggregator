@@ -1,19 +1,33 @@
 import { ensureSchema, insertArticle, type ArticleInput } from "./db";
 
 /**
- * LinkedIn ingestion — boilerplate.
+ * LinkedIn ingestion for the E-Cell's two pages:
+ *   • https://www.linkedin.com/in/entrepreneurship-cell-shiv-nadar-university-568087141/
+ *   • https://www.linkedin.com/school/entrepreneurshipcellshivnadaruniversity/
  *
- * LinkedIn has no simple "give me a page's posts" endpoint. In practice you use
- * a third-party wrapper (e.g. a RapidAPI "LinkedIn Company Posts" provider) or
- * LinkedIn's official Marketing API (which needs an approved app + OAuth). This
- * module isolates that call behind `fetchLinkedInPosts()` so the cron route
- * never changes when you swap providers.
+ * IMPORTANT — on the scraping method: raw HTML scraping with Cheerio does NOT
+ * work here (LinkedIn serves an empty JS shell + a login/auth wall to logged-out
+ * requests), and headless Puppeteer both violates LinkedIn's ToS and can't run
+ * on Vercel's serverless runtime without a bundled chromium (@sparticuz/chromium)
+ * — brittle and easily IP-blocked. The robust, production-safe approach is a
+ * third-party API wrapper (e.g. a RapidAPI "LinkedIn Company/Profile Posts"
+ * provider) or LinkedIn's official Marketing API (approved app + OAuth).
+ *
+ * So `fetchLinkedInPosts()` calls a configurable provider; swapping providers
+ * (or wiring in a Cheerio parser if you later proxy through an authenticated
+ * source) never touches the cron route.
  *
  * Required environment variables (add to .env.local and Vercel):
  *   LINKEDIN_API_URL   — the wrapper endpoint to call
  *   LINKEDIN_API_KEY   — your RapidAPI / provider key
  *   LINKEDIN_ORG_ID    — the E-Cell company/page identifier to fetch
  */
+
+/** The E-Cell's LinkedIn pages we ingest from (used by the provider request). */
+export const ECELL_LINKEDIN_URLS = [
+  "https://www.linkedin.com/in/entrepreneurship-cell-shiv-nadar-university-568087141/",
+  "https://www.linkedin.com/school/entrepreneurshipcellshivnadaruniversity/",
+] as const;
 
 /** Normalised shape we map every provider's response into. */
 export interface LinkedInPost {
@@ -124,6 +138,11 @@ export async function ingestLinkedIn(): Promise<LinkedInIngestResult> {
         image_url: post.imageUrl ?? null,
         source_type: "linkedin",
         status: "APPROVED",
+        // Fresh LinkedIn posts are highlights. highlight_at is the post's own
+        // publish time, so the feed features it for exactly 2 days from then and
+        // then treats it as a normal story (see lib/highlight.ts).
+        is_highlight: true,
+        highlight_at: post.publishedAt,
       };
 
       const id = await insertArticle(article);
