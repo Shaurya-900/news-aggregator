@@ -5,7 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import { GlassHeader } from "@/components/GlassHeader";
 import { FeedLayout } from "@/components/FeedLayout";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { type Article } from "@/lib/types";
+import { type Article, type Category } from "@/lib/types";
 
 export default function Home() {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -39,7 +39,7 @@ export default function Home() {
   }, []);
 
   const categories = useMemo(() => {
-    const rawCategories = articles.map((a) => a.category);
+    const rawCategories = articles.flatMap((a) => a.categories ?? []);
     const uniqueCategories = Array.from(new Set(rawCategories)).filter(Boolean).sort();
     return ["All", ...uniqueCategories];
   }, [articles]);
@@ -54,7 +54,7 @@ export default function Home() {
     const byCategory =
       active === "All"
         ? articles
-        : articles.filter((a) => a.category === active);
+        : articles.filter((a) => a.categories?.includes(active as Category));
 
     const q = query.trim().toLowerCase();
     if (!q) return byCategory;
@@ -86,6 +86,7 @@ export default function Home() {
         activeCategory={active}
         onCategoryChange={setActive}
         categories={categories}
+        articleCount={filteredArticles.length}
       />
 
       <main

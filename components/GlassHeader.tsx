@@ -13,8 +13,11 @@ interface GlassHeaderProps {
   activeCategory?: string;
   onCategoryChange?: (category: string) => void;
   categories?: string[];
+  articleCount?: number;
 }
 
+// Fallback section list for loading states or when the prop is omitted.
+// New empty categories are omitted here so they never show up before articles load.
 const DEFAULT_SECTIONS = ["All", "Funding", "AI", "Web3"];
 
 export function GlassHeader({
@@ -23,6 +26,7 @@ export function GlassHeader({
   activeCategory = "All",
   onCategoryChange,
   categories = DEFAULT_SECTIONS,
+  articleCount,
 }: GlassHeaderProps) {
   const [scrollTop, setScrollTop] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -56,8 +60,10 @@ export function GlassHeader({
     };
   }, []);
 
-  // Calculate progress: transitions fully from scroll 0 to 120px, disabled on mobile
-  const progress = isMobile ? 0 : Math.min(Math.max(scrollTop / 120, 0), 1);
+  // Calculate progress: transitions fully from scroll 0 to 120px, disabled on mobile or when page has <= 2 articles to avoid jittering collapse loops
+  const progress = (isMobile || (articleCount !== undefined && articleCount <= 2))
+    ? 0
+    : Math.min(Math.max(scrollTop / 120, 0), 1);
 
   const formatDate = (date: Date) => {
     return date.toLocaleDateString("en-IN", {

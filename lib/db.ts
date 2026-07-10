@@ -65,6 +65,7 @@ export async function ensureSchema(): Promise<void> {
         url            TEXT NOT NULL UNIQUE,
         published_date TEXT,
         category       TEXT NOT NULL DEFAULT 'General',
+        categories     TEXT,
         image_url      TEXT,
         source_type    TEXT NOT NULL DEFAULT 'rss',
         status         TEXT NOT NULL DEFAULT 'APPROVED',
@@ -85,6 +86,7 @@ export async function ensureSchema(): Promise<void> {
     summary: "ALTER TABLE articles ADD COLUMN summary TEXT",
     category:
       "ALTER TABLE articles ADD COLUMN category TEXT NOT NULL DEFAULT 'General'",
+    categories: "ALTER TABLE articles ADD COLUMN categories TEXT",
     source: "ALTER TABLE articles ADD COLUMN source TEXT",
     published_date: "ALTER TABLE articles ADD COLUMN published_date TEXT",
     // v3 columns. Existing rows (all RSS-ingested) correctly inherit the
@@ -109,6 +111,13 @@ export async function ensureSchema(): Promise<void> {
       await turso.execute(sql);
     }
   }
+
+  // Migrate old category data using SQLite native JSON array functions
+  await turso.execute(
+    `UPDATE articles 
+     SET categories = json_array(COALESCE(category, 'General')) 
+     WHERE categories IS NULL OR categories = ''`
+  );
 
   // ── Feature 1: saved posts ────────────────────────────────────────────────
   // Many-to-many join between Clerk users (user_id is Clerk's string user id —
@@ -173,7 +182,7 @@ export interface ArticleInput {
   source: string;
   url: string;
   published_date: string;
-  category: Category;
+  categories: Category[];
   image_url?: string | null;
   // Optional so the RSS pipeline can keep calling insertArticle unchanged; both
   // default to the "trusted, publicly visible" values below.
@@ -193,11 +202,14 @@ export async function insertArticle(
   article: ArticleInput,
 ): Promise<number | null> {
   const turso = getTurso();
+  const primaryCategory = article.categories?.[0] ?? "General";
+  const categoriesJson = JSON.stringify(article.categories ?? ["General"]);
+
   const result = await turso.execute({
     sql: `INSERT INTO articles
-            (title, summary, source, url, published_date, category, image_url,
+            (title, summary, source, url, published_date, category, categories, image_url,
              source_type, status, submitted_by, is_highlight, highlight_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(url) DO NOTHING`,
     args: [
       article.title,
@@ -205,7 +217,8 @@ export async function insertArticle(
       article.source,
       article.url,
       article.published_date,
-      article.category,
+      primaryCategory,
+      categoriesJson,
       article.image_url ?? null,
       article.source_type ?? "rss",
       article.status ?? "APPROVED",
@@ -221,7 +234,7 @@ export async function insertArticle(
 // Column list shared by every article query so the shapes stay in sync. `id`
 // uses the real primary key (not rowid) because saved_posts references it.
 const ARTICLE_COLUMNS = `id, title, summary, source, url, published_date,
-  category, image_url, source_type, status, is_highlight, highlight_at`;
+  category, categories, image_url, source_type, status, is_highlight, highlight_at`;
 
 export interface GetArticlesOptions {
   limit?: number;
@@ -288,6 +301,20 @@ export async function getArticles(
 }
 
 function mapRowToArticle(row: Record<string, unknown>): Article {
+  const categories: Category[] = (() => {
+    let cats: Category[] = ["General"];
+    if (row.categories) {
+      try {
+        cats = JSON.parse(row.categories as string) as Category[];
+      } catch (_) {
+        if (row.category) cats = [row.category as Category];
+      }
+    } else if (row.category) {
+      cats = [row.category as Category];
+    }
+    return cats;
+  })();
+
   return {
     id: String(row.id),
     title: (row.title as string) ?? "",
@@ -295,7 +322,7 @@ function mapRowToArticle(row: Record<string, unknown>): Article {
     source: (row.source as string) ?? "",
     url: (row.url as string) ?? "",
     published_date: (row.published_date as string) ?? "",
-    category: ((row.category as Category) ?? "General") satisfies Category,
+    categories,
     image: (row.image_url as string) || undefined,
     sourceType: ((row.source_type as SourceType) ?? "rss") satisfies SourceType,
     status: ((row.status as ArticleStatus) ?? "APPROVED") satisfies ArticleStatus,
@@ -388,7 +415,7 @@ export interface SubmissionInput {
   content: string;
   /** Byline / who wrote it. Not an external publication anymore. */
   source: string;
-  category: Category;
+  categories: Category[];
   /** Optional uploaded image URL (Vercel Blob). */
   imageUrl?: string | null;
   feedback: string;
@@ -417,7 +444,7 @@ export async function insertSubmission(
     source: input.source,
     url: internalUrl,
     published_date: new Date().toISOString(),
-    category: input.category,
+    categories: input.categories,
     image_url: input.imageUrl ?? null,
     source_type: "user",
     status: "PENDING",
@@ -493,7 +520,7 @@ export interface AdminPostInput {
   summary: string;
   source: string;
   url: string;
-  category: Category;
+  categories: Category[];
   image_url?: string | null;
   isHighlight?: boolean;
 }
@@ -513,7 +540,7 @@ export async function adminCreatePost(
     source: input.source,
     url: input.url,
     published_date: new Date().toISOString(),
-    category: input.category,
+    categories: input.categories,
     image_url: input.image_url ?? null,
     source_type: "ecell",
     status: "APPROVED",

@@ -180,20 +180,24 @@ export function NewsCard({
             {formatDate(article.published_date)}
           </time>
           <span style={{ color: "var(--ink-40)" }}>·</span>
-          <span
-            style={{
-              fontFamily: "var(--font-label)",
-              color: "#376ff4",
-              border: "1px solid #376ff4",
-              padding: "1px 6px",
-              display: "inline-block",
-              transition:
-                "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
-            }}
-            className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
-          >
-            {article.category}
-          </span>
+          {article.categories?.map((cat) => (
+            <span
+              key={cat}
+              style={{
+                fontFamily: "var(--font-label)",
+                color: "var(--color-brand)",
+                border: "1px solid var(--color-brand)",
+                padding: "1px 6px",
+                display: "inline-block",
+                marginRight: "4px",
+                transition:
+                  "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
+              }}
+              className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[var(--color-brand-dark)] hover:border-[var(--color-brand-dark)] cursor-pointer"
+            >
+              {cat}
+            </span>
+          ))}
         </div>
 
         <h3

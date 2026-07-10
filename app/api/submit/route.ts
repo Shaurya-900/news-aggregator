@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       title,
       content,
       source,
-      category: category as Category,
+      categories: [category as Category],
       imageUrl,
       feedback,
       rating: Math.round(rating),

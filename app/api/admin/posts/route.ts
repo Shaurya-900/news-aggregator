@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     url,
     source,
     summary,
-    category: category as Category,
+    categories: [category as Category],
     image_url: imageUrl,
     isHighlight,
   });

@@ -159,7 +159,7 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
             }}
           >
             {article.source} · {formatDate(article.published_date)} ·{" "}
-            {article.category}
+            {article.categories?.join(" / ")}
           </div>
 
           <h3

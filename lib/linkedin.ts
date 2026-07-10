@@ -134,7 +134,7 @@ export async function ingestLinkedIn(): Promise<LinkedInIngestResult> {
         source: "E-Cell LinkedIn",
         url: post.url,
         published_date: post.publishedAt,
-        category: "General",
+        categories: ["General"],
         image_url: post.imageUrl ?? null,
         source_type: "linkedin",
         status: "APPROVED",

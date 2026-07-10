@@ -121,17 +121,17 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
             fontSize: "11px",
             fontWeight: 600,
             letterSpacing: "0.12em",
-            color: "#376ff4",
-            border: "1px solid #376ff4",
+            color: "var(--color-brand)",
+            border: "1px solid var(--color-brand)",
             padding: "1px 6px",
             display: "inline-block",
             marginTop: "2px",
             width: "fit-content",
             transition: "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
           }}
-          className="uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
+          className="uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[var(--color-brand-dark)] hover:border-[var(--color-brand-dark)] cursor-pointer"
         >
-          {article.category}
+          {article.categories?.join(" / ")}
         </span>
       </a>
     </motion.article>

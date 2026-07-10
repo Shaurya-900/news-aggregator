@@ -57,7 +57,7 @@ const RELEVANCE_KEYWORDS = [
   "crypto",
 ];
 
-// Category detection. Order matters — the first bucket that matches wins.
+// Category detection rules.
 const CATEGORY_RULES: { category: Category; keywords: string[] }[] = [
   {
     category: "Web3",
@@ -106,6 +106,59 @@ const CATEGORY_RULES: { category: Category; keywords: string[] }[] = [
       "agent",
       "neural",
       "model",
+    ],
+  },
+  {
+    category: "IPO",
+    keywords: [
+      "ipo",
+      "initial public offering",
+      "public listing",
+      "stock exchange debut",
+      "drhp",
+      "sebi approval",
+    ],
+  },
+  {
+    category: "Policy",
+    keywords: [
+      "policy",
+      "regulation",
+      "regulatory",
+      "ministry",
+      "rbi",
+      "sebi",
+      "compliance",
+      "budget",
+      "parliament",
+    ],
+  },
+  {
+    category: "M&A",
+    keywords: [
+      "acquire",
+      "acquisition",
+      "acquires",
+      "merger",
+      "merges",
+      "buyout",
+      "stake sale",
+      "acquired by",
+    ],
+  },
+  {
+    category: "Leadership",
+    keywords: [
+      "ceo",
+      "cfo",
+      "coo",
+      "steps down",
+      "resigns",
+      "resignation",
+      "appoints",
+      "appointment",
+      "co-founder exits",
+      "leadership change",
     ],
   },
 ];
@@ -196,17 +249,45 @@ function compileMatcher(keywords: string[]): (text: string) => boolean {
   };
 }
 
+function compileScorer(keywords: string[]): (text: string) => number {
+  const compiled = keywords.map((kw) => {
+    if (kw.length <= 3 && /^[a-z0-9]+$/.test(kw)) {
+      return { type: "strict", regex: new RegExp(`\\b${kw}\\b`, "i") } as const;
+    } else {
+      return { type: "loose", term: kw.toLowerCase() } as const;
+    }
+  });
+
+  return (text: string) => {
+    const lower = text.toLowerCase();
+    let score = 0;
+    for (const rule of compiled) {
+      if (rule.type === "loose") {
+        if (lower.includes(rule.term)) score++;
+      } else {
+        if (rule.regex.test(text)) score++;
+      }
+    }
+    return score;
+  };
+}
+
+const CATEGORY_SCORE_THRESHOLD = 1;
+
 const matchesRelevance = compileMatcher(RELEVANCE_KEYWORDS);
-const categoryMatchers = CATEGORY_RULES.map((rule) => ({
+const categoryScorers = CATEGORY_RULES.map((rule) => ({
   category: rule.category,
-  test: compileMatcher(rule.keywords),
+  scoreFn: compileScorer(rule.keywords),
 }));
 
-function categorize(text: string): Category {
-  for (const matcher of categoryMatchers) {
-    if (matcher.test(text)) return matcher.category;
+function categorize(text: string): Category[] {
+  const matched: Category[] = [];
+  for (const scorer of categoryScorers) {
+    if (scorer.scoreFn(text) >= CATEGORY_SCORE_THRESHOLD) {
+      matched.push(scorer.category);
+    }
   }
-  return "General";
+  return matched.length > 0 ? matched : ["General"];
 }
 
 /** Parse a feed date safely, falling back to "now" for missing/invalid values. */
@@ -261,7 +342,7 @@ async function ingestOneFeed(feedUrl: string): Promise<FeedFetchResult> {
         source,
         url: item.link,
         published_date: toISODate(item),
-        category: categorize(`${haystack} ${source}`),
+        categories: categorize(`${haystack} ${source}`),
         image_url: extractImage(item),
       };
 

@@ -51,7 +51,7 @@ export default async function StoryPage({
           }}
         >
           {article.source}
-          {dateLabel && ` · ${dateLabel}`} · {article.category}
+          {dateLabel && ` · ${dateLabel}`} · {article.categories?.join(" / ")}
         </div>
 
         <h1

@@ -1,156 +1,156 @@
-# E-Cell News — Shiv Nadar University
+# E-Cell Gazette — Shiv Nadar University
 
-A startup-news aggregator for the **Shiv Nadar University Entrepreneurship Cell**.
-It pulls stories from a set of startup RSS feeds on a schedule, stores them in a
-[Turso](https://turso.tech) (libSQL) database, and serves them through a fluid,
-glassmorphic Next.js interface with category filtering and live search.
+A startup-news aggregator and publisher portal for the **Shiv Nadar University Entrepreneurship Cell**. 
 
-## Tech stack
+It pulls stories from startup RSS feeds and official E-Cell LinkedIn updates on schedules, stores them in a [Turso](https://turso.tech) (libSQL) database, and serves them through a fluid, premium glassmorphic Next.js interface. Users can search and filter stories, bookmark posts, and submit original articles with banner images, while admins manage content and view website feedback via a central moderation dashboard.
 
-- **Next.js (App Router)** — full-stack framework, deployed on Vercel
-- **Tailwind CSS v4** — styling, with a custom royal-blue "Fluent" design system
-- **Framer Motion** — page/micro-interactions (filter pill, card stagger, splash)
-- **Lucide React** — supplementary icons
-- **Turso / libSQL** (`@libsql/client`) — serverless SQLite database
-- **rss-parser** — feed ingestion
-- **Vercel Cron** — scheduled ingestion (daily on Hobby, up to every 4h on Pro)
+---
 
-## How it works
+## Tech Stack
+
+* **Next.js 16 (App Router)** — Full-stack framework using server actions, dynamic API routes, and standard Node.js runtimes.
+* **Tailwind CSS v4** — Modern CSS utility framework with custom design tokens for a "Fluent" layout.
+* **Framer Motion** — Smooth page and component-level micro-interactions (filter pill animations, card staggers, loading screen).
+* **Clerk Auth** — User authentication, sign-in/up routes, and metadata-based role management (e.g., `"role": "admin"`).
+* **Vercel Blob** — Media store for user submission cover images.
+* **Turso / libSQL** (`@libsql/client`) — Serverless SQLite database with self-healing, non-destructive schema migrations.
+* **rss-parser** — Parsing engine for tech and business news feeds.
+* **Vercel Cron** — Automated cron schedules to keep the news and LinkedIn feeds fresh.
+
+---
+
+## How It Works
 
 ```
-RSS feeds ──(cron, daily)──> /api/cron/fetch-news ──> ingestFeeds() ──> Turso
-                                                                              │
-Browser ──> app/page.tsx ──(fetch)──> /api/news ──> getArticles() ───────────┘
+RSS & LinkedIn Feeds ──(cron/fetch-*)──> Cron Routes ──> lib/ingest & lib/linkedin ──> Turso DB
+                                                                                          │
+Browser ───────────────(auth/bookmarks)──> Pages & APIs ──> lib/auth & lib/db ────────────┘
 ```
 
-1. **Ingestion** — `lib/ingest.ts` fetches each feed, applies a relevance gate,
-   auto-categorizes (Funding / AI / Web3 / General), extracts a thumbnail, and
-   upserts into Turso (deduped by article URL).
-2. **Storage** — `lib/db.ts` owns the libSQL client and a self-healing,
-   non-destructive schema migration (`ensureSchema`).
-3. **API** — `app/api/news/route.ts` reads the newest articles; the response is
-   CDN-cached for 5 minutes.
-4. **UI** — `app/page.tsx` fetches once, then filters client-side by category
-   (`useMemo`) and search query, animating changes with Framer Motion.
-5. **Theming** — an inline script in `app/layout.tsx` sets the `dark` class on
-   `<html>` before hydration (avoiding a flash of the wrong theme); `ThemeToggle`
-   flips it and persists the choice.
+1. **Ingestion Pipelines:** Scheduled fetchers crawl standard startup RSS sources and official E-Cell LinkedIn updates (via RapidAPI/provider wrappers). They filter relevance, auto-categorize (AI, Funding, Web3, General), extract media attachments, and upsert them to Turso.
+2. **User Profiles & Bookmarks:** Signed-in users can bookmark any article. Their custom saves are linked to their Clerk IDs and queried efficiently.
+3. **Community Submissions:** Signed-in users can write and upload community stories. They submit details along with a banner image (stored in Vercel Blob) and a required 1-10 website experience rating.
+4. **Moderation Queue:** User-submitted posts start as `PENDING`. Admins review posts via the admin dashboard to mark them `APPROVED` (moving them to the public feeds) or `REJECTED`.
+5. **Dashboard Analytics:** Aggregated analytics showcase the overall site experience score (1-10 average) alongside a live scrollable feed of user comments.
 
-## Project structure
+---
+
+## Project Structure
 
 ```
 app/
-  layout.tsx              Root layout, Inter font, metadata
-  page.tsx                Client page: state, filtering, search
-  globals.css             Tailwind v4 + design tokens (--color-royal, etc.)
+  layout.tsx              Root layout, metadata setup, and global theme provider
+  page.tsx                Home page client feed, categories carousel, search, and loading screens
+  fonts.ts                Setup for Outfit and Inter typography
+  globals.css             Tailwind v4 layout rules and royal-blue theme variables
+  admin/
+    page.tsx              Moderation queue and feedback dashboard container (Admin only)
+  blog/
+    page.tsx              Permanent archive for all internal posts and E-Cell updates
+  saved/
+    page.tsx              Signed-in user's bookmarked stories view
+  sign-in/ & sign-up/     Clerk modular custom authentication endpoints
+  story/
+    [slug]/page.tsx       Permalink details viewer for user-written stories
+  submit/
+    page.tsx              Form handler page for community story creation
   api/
-    news/route.ts         GET live articles from Turso (CDN-cached 5 min)
-    cron/fetch-news/route.ts   Cron endpoint — runs RSS ingestion (CRON_SECRET-gated)
+    admin/
+      feedback/route.ts   Retrieves aggregated user ratings and comments
+      moderate/route.ts   Handles POST requests to approve/reject/restore articles
+      posts/route.ts      Handles admin-created posts and deletion requests
+    blog/route.ts         Returns approved E-Cell news items
+    cron/
+      fetch-news/route.ts      Cron pipeline trigger for RSS news ingestion
+      fetch-linkedin/route.ts  Cron pipeline trigger for LinkedIn updates ingestion
+    news/route.ts         Public cached feed of approved articles
+    submit/route.ts       Saves community submissions and rating feedback
+    user/
+      save-post/route.ts  Toggles bookmarks on and off for articles
+
 components/
-  GlassHeader.tsx         Sticky glass nav + expanding search field
-  ThemeToggle.tsx         Light/dark toggle (persists choice, `dark` class on <html>)
-  NewsCard.tsx            Article card (hover lift, staggered enter/exit)
-  TextNewsCard.tsx        Compact text-only article row (no thumbnail)
-  FeaturedTextPanel.tsx   Featured-article panel with "Read full story" link
-  DidYouKnow.tsx          Rotating startup facts widget (fetched from a published Google Sheet CSV)
-  FeedLayout.tsx          Responsive 1/2/3-col grid + AnimatePresence
-  LoadingScreen.tsx       Pulsing-logo splash
-  ECellLogo.tsx           Logo (renders /public/ecell-logo.svg)
-  ArrowIcon.tsx           Geometric arrow for "Read full story" / back
+  AdminDashboard.tsx      Moderation controls, statistics, and submissions list
+  ArrowIcon.tsx           SVG helper for UI navigations
+  BookmarkButton.tsx      Tap action for saving posts to user bookmarks
+  DidYouKnow.tsx          Rotating carousel widget pulling startup facts from a public CSV
+  ECellLogo.tsx           Renders SNU E-Cell branding elements
+  EmptyState.tsx          Illustrated fallback panel when lists are empty
+  FeaturedTextPanel.tsx   Main highlighted banner story card layout
+  FeedLayout.tsx          Responsive grid container for staggered article components
+  GlassHeader.tsx         Sticky navigation bar with expanding searches and meta controls
+  LoadingScreen.tsx       Pulsating splash loader
+  NewsCard.tsx            Image-based article card with custom hover reactions
+  PageHeader.tsx          Consistent header block for secondary pages
+  SavedProvider.tsx       React Context tracking local saved states
+  SubmitForm.tsx          Form component with file inputs and slider ratings
+  TextNewsCard.tsx        Image-free grid line item for news rows
+  ThemeToggle.tsx         Swapper for light and dark classes
+  UserNav.tsx             Authentication indicator and profile menu actions
+
 lib/
-  types.ts                Article type + CATEGORIES
-  db.ts                   Turso client, schema migration, queries
-  ingest.ts               RSS fetch, relevance, categorization, image extract
-public/
-  ecell-logo.png          Logo asset (256px-optimized)
-vercel.json               Cron schedule (daily)
+  auth.ts                 Clerk authorization helpers and server-side admin role guards
+  db.ts                   Turso client initialization, schema migrations, and SQL queries
+  ingest.ts               Relevance filters, category mapping, and RSS parser handlers
+  linkedin.ts             Normalizer and aggregator for official E-Cell LinkedIn pages
+  types.ts                Common interface objects and configuration enums
 ```
 
-## Getting started
+---
 
-### 1. Install
+## Getting Started
 
+### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Configure environment
-
-Copy `.env.example` to `.env` and fill in your values:
-
-```bash
+### 2. Configure Environment
+Copy `.env.example` to `.env.local` and populate the keys:
+```env
+# Database Credentials
 TURSO_URL=libsql://your-database.turso.io
 TURSO_AUTH_TOKEN=your-auth-token
-CRON_SECRET=your-random-secret   # openssl rand -hex 32
+
+# API Authorization
+CRON_SECRET=your-random-secret  # Generate using: openssl rand -hex 32
+
+# Clerk Authentication Keys
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_xxx
+CLERK_SECRET_KEY=sk_test_xxx
+NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
+NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
+
+# Vercel Blob Store (Optional for uploads)
+BLOB_READ_WRITE_TOKEN=your-blob-token
+
+# LinkedIn Aggregator API (Optional)
+LINKEDIN_API_URL=your-api-url
+LINKEDIN_API_KEY=your-api-key
+LINKEDIN_ORG_ID=your-organization-id
 ```
 
-Create a database and token with the [Turso CLI](https://docs.turso.tech):
-
+### 3. Run Locally
 ```bash
-turso db create news-aggregator
-turso db show news-aggregator --url
-turso db tokens create news-aggregator
+npm run dev
 ```
 
-The `articles` table is created automatically on the first cron/news request —
-no manual migration needed.
-
-### 3. Run
-
+### 4. Populate Database Feed
+The feed starts empty. Trigger cron runs manually by requesting these endpoints locally:
 ```bash
-npm run dev          # http://localhost:3000
-```
-
-### 4. Seed the database
-
-The feed is empty until the cron runs. Trigger ingestion manually:
-
-```bash
-# If CRON_SECRET is unset locally, the endpoint is open:
+# RSS Feeds Ingestion
 curl http://localhost:3000/api/cron/fetch-news
 
-# If CRON_SECRET is set:
-curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/fetch-news
+# LinkedIn Posts Ingestion (Requires environment setup)
+curl http://localhost:3000/api/cron/fetch-linkedin
 ```
+*(If you set a `CRON_SECRET`, supply it in the header: `-H "Authorization: Bearer $CRON_SECRET"`)*
 
-You should get a JSON summary (`inserted`, `skippedExisting`, `errors`, …).
-Reload the page to see the stories.
+---
 
-## Scripts
+## Deployment & Cron Jobs
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build (also typechecks) |
-| `npm run start` | Serve the production build |
+When hosting on **Vercel**:
+1. Add environment variables in **Project Settings → Environment Variables**.
+2. Vercel Cron automatically picks up the schedule in `vercel.json` and runs target tasks.
+3. Keep `CRON_SECRET` configured in production to restrict unauthorized cron execution (if left unset, the cron endpoints remain publicly callable).
 
-## The logo
-
-`components/ECellLogo.tsx` renders `public/ecell-logo.png` (a 256px-optimized
-copy of the official logo). To swap it, replace that file (keep it small —
-~256px is plenty for the header/splash) or update `LOGO_SRC` in `ECellLogo.tsx`.
-
-The logo appears in the header and the loading splash — both driven by that one file.
-
-## Configuration knobs
-
-- **RSS sources** — edit `RSS_FEEDS` in `lib/ingest.ts`.
-- **Categories** — edit `CATEGORIES` in `lib/types.ts` and the matching
-  `CATEGORY_RULES` in `lib/ingest.ts`.
-- **Cron cadence** — edit the `schedule` in `vercel.json` (cron syntax).
-- **Feed freshness** — the `Cache-Control` header in `app/api/news/route.ts`.
-
-## Deploying to Vercel
-
-1. Push the repo and import it in Vercel.
-2. Set `TURSO_URL`, `TURSO_AUTH_TOKEN`, and `CRON_SECRET` in **Project Settings →
-   Environment Variables**.
-3. The cron in `vercel.json` (`0 0 * * *`, daily) runs automatically.
-
-> **⚠️ Cron cadence:** `vercel.json` defaults to a **daily** schedule
-> (`0 0 * * *`) because Vercel's Hobby tier only runs cron jobs **once per day**.
-> To ingest more frequently (e.g. every 4 hours, `0 */4 * * *`), upgrade to the
-> **Pro plan** and edit the schedule.
-
-> **Security:** always set `CRON_SECRET` in production. If it's unset, the
-> `/api/cron/fetch-news` endpoint is publicly callable.
