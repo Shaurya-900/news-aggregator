@@ -195,3 +195,307 @@ a:hover {
   border-top-right-radius: 4px !important;
   border-bottom-right-radius: 4px !important;
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Admin dashboard — shared building blocks (buttons, badges, rows, chips).
+   Kept here rather than inline so hover/focus/active states stay clean.
+   Editorial house style: square, Inter labels, cobalt accents.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* Uppercase Inter action button. Variants set colours; base sets shape. */
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.95rem;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.05s ease;
+}
+.admin-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.admin-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+.admin-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(55, 111, 244, 0.25);
+}
+
+.admin-btn--primary {
+  background: var(--ink);
+  color: #f5f7fc;
+}
+.admin-btn--primary:not(:disabled):hover {
+  background: #376ff4;
+}
+
+.admin-btn--approve {
+  background: #1e7e34;
+  color: #fff;
+}
+.admin-btn--approve:not(:disabled):hover {
+  background: #21903b;
+}
+
+/* Danger is an outline that floods red on hover — reads as "careful" but calm. */
+.admin-btn--danger {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+.admin-btn--danger:not(:disabled):hover {
+  background: #c0392b;
+  color: #fff;
+}
+
+.admin-btn--ghost {
+  border-color: var(--rule-strong);
+  color: var(--ink-70);
+}
+.admin-btn--ghost:not(:disabled):hover {
+  border-color: #376ff4;
+  color: #376ff4;
+}
+
+/* Small status/category pill. Colour comes from a modifier or inline style. */
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px 7px;
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid var(--rule-soft);
+  color: var(--ink-70);
+  white-space: nowrap;
+}
+.admin-badge--approved {
+  border-color: rgba(30, 126, 52, 0.4);
+  color: #1e7e34;
+}
+.admin-badge--pending {
+  border-color: rgba(200, 138, 0, 0.5);
+  color: #b8860b;
+}
+.admin-badge--highlight {
+  border-color: rgba(55, 111, 244, 0.5);
+  color: #376ff4;
+  background: rgba(55, 111, 244, 0.08);
+}
+
+/* Master-list row: reveal a soft cobalt wash + the delete button on hover. */
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-bottom: 1px solid var(--rule-soft);
+  transition: background 0.12s ease;
+}
+.admin-row:hover {
+  background: rgba(55, 111, 244, 0.06);
+}
+.admin-row .admin-row__del {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.admin-row:hover .admin-row__del,
+.admin-row:focus-within .admin-row__del {
+  opacity: 1;
+}
+/* Touch devices can't hover — keep the delete button always visible there. */
+@media (hover: none) {
+  .admin-row .admin-row__del {
+    opacity: 1;
+  }
+}
+
+/* Filter chip toggle for the master-list status filter. */
+.admin-chip {
+  padding: 0.25rem 0.7rem;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-70);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.admin-chip:hover {
+  border-color: #376ff4;
+  color: #376ff4;
+}
+.admin-chip[data-active="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #f5f7fc;
+}
+
+/* Search field with a leading icon, sitting on the gz-input base. */
+.admin-search {
+  position: relative;
+}
+.admin-search .admin-search__icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-40);
+  pointer-events: none;
+}
+.admin-search .gz-input {
+  padding-left: 2.1rem;
+}
+.admin-search .admin-search__clear {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-40);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0.2rem;
+}
+.admin-search .admin-search__clear:hover {
+  color: #c0392b;
+}
+
+/* ── Panel: a filed sheet on the editor's desk ─────────────────────────
+   Cobalt top-spine echoes the masthead rule; soft elevation lifts it off
+   the paper. Scrolls internally so the page itself never scrolls. */
+.admin-panel {
+  position: relative;
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--rule-double);
+  background: var(--paper);
+  padding: 0 1.25rem 1.25rem;
+  overflow-y: auto;
+  min-height: 0;
+  box-shadow: 0 1px 2px rgba(15, 27, 61, 0.05),
+    0 10px 30px -18px rgba(15, 27, 61, 0.35);
+  /* Only shadow/border transition — never transform, so sticky children
+     inside the scroll area keep working. */
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  /* Staggered "print onto the desk" entrance. fill-mode: backwards holds the
+     hidden start frame during the per-panel delay, then reverts to no
+     transform at rest — which is what lets the sticky headers work. */
+  animation: admin-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.admin-panel:hover {
+  box-shadow: 0 1px 2px rgba(15, 27, 61, 0.06),
+    0 16px 40px -20px rgba(55, 111, 244, 0.45);
+  border-color: #376ff4;
+}
+.dark .admin-panel {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 12px 34px -18px rgba(0, 0, 0, 0.6);
+}
+.dark .admin-panel:hover {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35),
+    0 18px 44px -20px rgba(55, 111, 244, 0.4);
+}
+
+@keyframes admin-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Sticky panel header — the "department stamp" bar. Pins while rows scroll. */
+.admin-panel__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 0 0.7rem;
+  margin-bottom: 0.9rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.admin-panel__titlerow {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.admin-panel__title {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin: 0;
+}
+/* Square cobalt icon "stamp". */
+.admin-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: #376ff4;
+  border: 1px solid var(--rule);
+  background: rgba(55, 111, 244, 0.08);
+}
+/* Count pill, right-aligned in the header. */
+.admin-count {
+  margin-left: auto;
+  padding: 1px 8px;
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--ink-60);
+  border: 1px solid var(--rule-soft);
+}
+
+/* Feedback headline stat with a cobalt underscore accent. */
+.admin-stat__num {
+  font-family: var(--font-headline);
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+.admin-stat__accent {
+  display: block;
+  width: 2rem;
+  height: 3px;
+  margin-top: 0.55rem;
+  background: #376ff4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel {
+    animation: none;
+  }
+}

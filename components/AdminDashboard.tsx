@@ -1,6 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  Inbox,
+  MessageSquareText,
+  Newspaper,
+  Search,
+  SquarePen,
+  X,
+} from "lucide-react";
 import { CATEGORIES, type Article } from "@/lib/types";
 import type { FeedbackAnalytics } from "@/lib/db";
 
@@ -25,29 +33,11 @@ const label: React.CSSProperties = {
   display: "block",
   marginBottom: "0.35rem",
 };
-const sectionTitle: React.CSSProperties = {
-  fontFamily: "var(--font-label)",
-  fontSize: "12px",
-  fontWeight: 600,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  color: "var(--ink)",
-  paddingBottom: "0.5rem",
-  borderBottom: "1px solid var(--rule-strong)",
-  marginBottom: "1rem",
-  // Keep the title pinned while the panel body scrolls beneath it.
-  position: "sticky",
-  top: 0,
-  background: "var(--paper)",
-  zIndex: 1,
-};
-// Each quadrant panel: bordered, and scrolls internally so the page never does.
-const panel: React.CSSProperties = {
-  border: "1px solid var(--rule-strong)",
-  padding: "0 1.25rem 1.25rem",
-  overflowY: "auto",
-  minHeight: 0,
-};
+// Panel entrance stagger — each sheet "prints" onto the desk 90ms after the
+// one before it. Fed to the CSS `admin-rise` animation via animation-delay.
+const stagger = (i: number): React.CSSProperties => ({
+  animationDelay: `${i * 0.09}s`,
+});
 
 export function AdminDashboard({
   initialPending,
@@ -62,6 +52,12 @@ export function AdminDashboard({
   const [posts, setPosts] = useState(initialPosts);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // ── Master-list search + status filter ────────────────────────────────
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "APPROVED" | "PENDING" | "highlight"
+  >("all");
 
   // ── Add-post form state ───────────────────────────────────────────────
   const [form, setForm] = useState({
@@ -153,7 +149,23 @@ export function AdminDashboard({
   }
 
   // Hide already soft-deleted rows from the master list.
-  const visiblePosts = posts.filter((p) => p.status !== "REJECTED");
+  const livePosts = posts.filter((p) => p.status !== "REJECTED");
+
+  // Apply the status filter, then the free-text search (title / source /
+  // category). Memoised so typing stays snappy even with a long list.
+  const visiblePosts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return livePosts.filter((p) => {
+      if (statusFilter === "highlight" && !p.isHighlight) return false;
+      if (statusFilter === "APPROVED" && p.status !== "APPROVED") return false;
+      if (statusFilter === "PENDING" && p.status !== "PENDING") return false;
+      if (!q) return true;
+      const haystack = [p.title, p.source, ...(p.categories ?? [])]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [livePosts, query, statusFilter]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 lg:h-full lg:grid-rows-2 gap-3 p-3">
@@ -181,8 +193,13 @@ export function AdminDashboard({
       )}
 
       {/* ── 1. Add Post ─────────────────────────────────────────────── */}
-      <section style={panel}>
-        <h2 style={sectionTitle}>Add a Post</h2>
+      <section className="admin-panel" style={stagger(0)}>
+        <div className="admin-panel__head">
+          <div className="admin-panel__titlerow">
+            <span className="admin-icon"><SquarePen size={15} strokeWidth={2} /></span>
+            <h2 className="admin-panel__title">Add a Post</h2>
+          </div>
+        </div>
         <form onSubmit={addPost} style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
           <div>
             <label style={label} htmlFor="ap-title">Title <span style={{ color: "#c0392b" }}>*</span></label>
@@ -225,8 +242,8 @@ export function AdminDashboard({
             Mark as E-Cell Highlight (featured in the feed for 2 days)
           </label>
           <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            <button type="submit" disabled={adding}
-              style={{ padding: "0.55rem 1.3rem", background: "#0f1b3d", color: "#fff", border: "none", fontFamily: "var(--font-label)", fontSize: "12px", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", cursor: adding ? "default" : "pointer", opacity: adding ? 0.6 : 1 }}>
+            <button type="submit" disabled={adding} className="admin-btn admin-btn--primary"
+              style={{ padding: "0.55rem 1.3rem", fontSize: "12px", letterSpacing: "0.1em" }}>
               {adding ? "Publishing…" : "Publish post"}
             </button>
             {addStatus && (
@@ -239,21 +256,26 @@ export function AdminDashboard({
       </section>
 
       {/* ── 2. Feedback analytics ───────────────────────────────────── */}
-      <section style={panel}>
-        <h2 style={sectionTitle}>Website Feedback</h2>
-        <div style={{ display: "flex", gap: "2rem", alignItems: "baseline", marginBottom: "1rem" }}>
+      <section className="admin-panel" style={stagger(1)}>
+        <div className="admin-panel__head">
+          <div className="admin-panel__titlerow">
+            <span className="admin-icon"><MessageSquareText size={15} strokeWidth={2} /></span>
+            <h2 className="admin-panel__title">Website Feedback</h2>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "2.5rem", alignItems: "flex-end", marginBottom: "1.25rem" }}>
           <div>
-            <div style={{ fontFamily: "var(--font-headline)", fontSize: "2.4rem", fontWeight: 700, color: "#376ff4", lineHeight: 1 }}>
+            <div className="admin-stat__num" style={{ color: "#376ff4" }}>
               {initialFeedback.average != null ? initialFeedback.average.toFixed(1) : "—"}
-              <span style={{ fontSize: "1rem", color: "var(--ink-60)" }}> / 10</span>
+              <span style={{ fontSize: "1rem", color: "var(--ink-60)", fontWeight: 600 }}> / 10</span>
             </div>
-            <div style={{ ...label, marginTop: "0.4rem" }}>Average rating</div>
+            <span className="admin-stat__accent" />
+            <div style={{ ...label, marginTop: "0.5rem" }}>Average rating</div>
           </div>
           <div>
-            <div style={{ fontFamily: "var(--font-headline)", fontSize: "2.4rem", fontWeight: 700, color: "var(--ink)", lineHeight: 1 }}>
-              {initialFeedback.count}
-            </div>
-            <div style={{ ...label, marginTop: "0.4rem" }}>Ratings</div>
+            <div className="admin-stat__num">{initialFeedback.count}</div>
+            <span className="admin-stat__accent" style={{ background: "var(--rule-strong)" }} />
+            <div style={{ ...label, marginTop: "0.5rem" }}>Ratings</div>
           </div>
         </div>
         {initialFeedback.items.length === 0 ? (
@@ -275,8 +297,14 @@ export function AdminDashboard({
       </section>
 
       {/* ── 3. Pending approvals ────────────────────────────────────── */}
-      <section style={panel}>
-        <h2 style={sectionTitle}>Pending Submissions ({pending.length})</h2>
+      <section className="admin-panel" style={stagger(2)}>
+        <div className="admin-panel__head">
+          <div className="admin-panel__titlerow">
+            <span className="admin-icon"><Inbox size={15} strokeWidth={2} /></span>
+            <h2 className="admin-panel__title">Pending Submissions</h2>
+            <span className="admin-count">{pending.length}</span>
+          </div>
+        </div>
         {pending.length === 0 ? (
           <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-60)", fontStyle: "italic" }}>
             No pending submissions. 🎉
@@ -292,9 +320,9 @@ export function AdminDashboard({
                   <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--font-label)", fontSize: "11px", color: "#376ff4", wordBreak: "break-all" }}>{a.url}</a>
                   <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.6rem" }}>
                     <button type="button" disabled={busy} onClick={() => moderate(a.id, "approve")}
-                      style={{ padding: "0.35rem 0.9rem", background: "#1e7e34", color: "#fff", border: "none", fontFamily: "var(--font-label)", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", cursor: busy ? "default" : "pointer" }}>Approve</button>
+                      className="admin-btn admin-btn--approve">Approve</button>
                     <button type="button" disabled={busy} onClick={() => moderate(a.id, "reject")}
-                      style={{ padding: "0.35rem 0.9rem", background: "transparent", color: "#c0392b", border: "1px solid #c0392b", fontFamily: "var(--font-label)", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", cursor: busy ? "default" : "pointer" }}>Reject</button>
+                      className="admin-btn admin-btn--danger">Reject</button>
                   </div>
                 </article>
               );
@@ -304,25 +332,87 @@ export function AdminDashboard({
       </section>
 
       {/* ── 4. Master list ──────────────────────────────────────────── */}
-      <section style={panel}>
-        <h2 style={sectionTitle}>All Posts ({visiblePosts.length})</h2>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {visiblePosts.map((a) => {
-            const busy = busyId === a.id;
-            return (
-              <div key={a.id} style={{ display: "flex", alignItems: "center", gap: "0.7rem", padding: "0.6rem 0", borderBottom: "1px solid var(--rule)", opacity: busy ? 0.5 : 1 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--font-headline)", fontSize: "14px", fontWeight: 600, color: "var(--ink)", textDecoration: "none", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.title}</a>
-                  <span style={{ fontFamily: "var(--font-label)", fontSize: "10px", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--ink-50)" }}>
-                    {a.source} · {a.sourceType}{a.isHighlight ? " · ★ highlight" : ""} · {a.status}
-                  </span>
-                </div>
-                <button type="button" disabled={busy} onClick={() => deletePost(a.id)}
-                  style={{ flexShrink: 0, padding: "0.3rem 0.8rem", background: "transparent", color: "#c0392b", border: "1px solid #c0392b", fontFamily: "var(--font-label)", fontSize: "10px", fontWeight: 600, textTransform: "uppercase", cursor: busy ? "default" : "pointer" }}>Delete</button>
-              </div>
-            );
-          })}
+      <section className="admin-panel" style={stagger(3)}>
+        {/* Title + search + filters live together in one sticky header so the
+            whole control block stays put while the row list scrolls. */}
+        <div className="admin-panel__head">
+          <div className="admin-panel__titlerow">
+            <span className="admin-icon"><Newspaper size={15} strokeWidth={2} /></span>
+            <h2 className="admin-panel__title">All Posts</h2>
+            <span className="admin-count">{visiblePosts.length} of {livePosts.length}</span>
+          </div>
+          <div className="admin-search">
+            <Search className="admin-search__icon" size={15} strokeWidth={2.2} />
+            <input
+              className="gz-input"
+              type="search"
+              placeholder="Search by title, source, or category…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search posts"
+            />
+            {query && (
+              <button
+                type="button"
+                className="admin-search__clear"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+              >
+                <X size={15} strokeWidth={2.2} />
+              </button>
+            )}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", alignItems: "center" }}>
+            {([
+              ["all", "All"],
+              ["APPROVED", "Live"],
+              ["PENDING", "Pending"],
+              ["highlight", "★ Highlights"],
+            ] as const).map(([value, text]) => (
+              <button
+                key={value}
+                type="button"
+                className="admin-chip"
+                data-active={statusFilter === value}
+                onClick={() => setStatusFilter(value)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {visiblePosts.length === 0 ? (
+          <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-60)", fontStyle: "italic", paddingTop: "0.5rem" }}>
+            {query || statusFilter !== "all"
+              ? "No posts match your search."
+              : "No posts yet."}
+          </p>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {visiblePosts.map((a) => {
+              const busy = busyId === a.id;
+              return (
+                <div key={a.id} className="admin-row" style={{ opacity: busy ? 0.5 : 1 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <a href={a.url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: "var(--font-headline)", fontSize: "14px", fontWeight: 600, color: "var(--ink)", textDecoration: "none", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.title}</a>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginTop: "0.3rem", flexWrap: "wrap" }}>
+                      <span style={{ fontFamily: "var(--font-label)", fontSize: "10px", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--ink-50)" }}>
+                        {a.source}{a.sourceType ? ` · ${a.sourceType}` : ""}
+                      </span>
+                      {a.status === "APPROVED" && <span className="admin-badge admin-badge--approved">Live</span>}
+                      {a.status === "PENDING" && <span className="admin-badge admin-badge--pending">Pending</span>}
+                      {a.isHighlight && <span className="admin-badge admin-badge--highlight">★ Highlight</span>}
+                    </div>
+                  </div>
+                  <button type="button" disabled={busy} onClick={() => deletePost(a.id)}
+                    className="admin-btn admin-btn--danger admin-row__del"
+                    style={{ flexShrink: 0, fontSize: "10px", padding: "0.3rem 0.75rem" }}>Delete</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
     </div>
   );
