@@ -24,9 +24,10 @@ const RSS_FEEDS = [
   "https://www.nytimes.com/svc/collections/v1/publish/https://www.nytimes.com/section/business/economy/rss.xml",
   "https://venturebeat.com/feed",
   "https://thenextweb.com/feed",
-  "https://www.wired.com/feed/rss",
-  "https://www.theverge.com/rss/index.xml",
-  "https://mashable.com/feeds/rss/all",
+  "https://entrackr.com/rss",
+  "https://www.livemint.com/rss/companies",
+  "https://businessoutreach.in/startup/feed",
+
 ];
 
 /**
