@@ -3,6 +3,7 @@ import Script from "next/script";
 import { ClerkProvider } from "@clerk/nextjs";
 import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
 import { SavedProvider } from "@/components/SavedProvider";
+import { BackToTop } from "@/components/BackToTop";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,7 +38,10 @@ export default function RootLayout({
           <Script id="theme-init" strategy="beforeInteractive">
             {themeInitScript}
           </Script>
-          <SavedProvider>{children}</SavedProvider>
+          <SavedProvider>
+            {children}
+            <BackToTop />
+          </SavedProvider>
         </body>
       </html>
     </ClerkProvider>
