@@ -27,6 +27,7 @@ const RSS_FEEDS = [
   "https://entrackr.com/rss",
   "https://www.livemint.com/rss/companies",
   "https://businessoutreach.in/startup/feed",
+  "https://startuptalky.com/rss/",
 
 ];
 
