@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getUserId } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitForm } from "@/components/SubmitForm";
+import { Footer } from "@/components/Footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,12 +17,15 @@ export default async function SubmitPage() {
   if (!userId) redirect("/sign-in");
 
   return (
-    <div style={{ minHeight: "100vh" }}>
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       <PageHeader
         title="Write a Story"
         subtitle="Write your own story and add a cover image. Submissions are reviewed before they go live."
       />
-      <SubmitForm />
+      <div style={{ flex: 1 }}>
+        <SubmitForm />
+      </div>
+      <Footer />
     </div>
   );
 }

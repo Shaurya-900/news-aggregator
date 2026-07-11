@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getArticleByUrl } from "@/lib/db";
 import { PageHeader } from "@/components/PageHeader";
+import { Footer } from "@/components/Footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function StoryPage({
     : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   return (
-    <div style={{ minHeight: "100vh" }}>
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       <PageHeader title="Community Story" />
       <article
         style={{
@@ -38,6 +39,8 @@ export default async function StoryPage({
           display: "flex",
           flexDirection: "column",
           gap: "1.25rem",
+          flex: 1,
+          width: "100%",
         }}
       >
         <div
@@ -88,6 +91,7 @@ export default async function StoryPage({
           {article.summary}
         </div>
       </article>
+      <Footer />
     </div>
   );
 }

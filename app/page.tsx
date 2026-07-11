@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { GlassHeader } from "@/components/GlassHeader";
 import { FeedLayout } from "@/components/FeedLayout";
+import { Footer } from "@/components/Footer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { type Article, type Category } from "@/lib/types";
 
@@ -72,7 +73,10 @@ export default function Home() {
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "100vh",
+        // dvh tracks the *visible* viewport as mobile browser chrome shows/
+        // hides, so this fixed-height shell isn't cut off (or left with a gap)
+        // when the address bar collapses — the old 100vh did exactly that.
+        height: "100dvh",
         overflow: "hidden",
       }}
     >
@@ -94,6 +98,7 @@ export default function Home() {
         className="w-full"
       >
         <FeedLayout articles={filteredArticles} />
+        <Footer />
       </main>
     </div>
   );

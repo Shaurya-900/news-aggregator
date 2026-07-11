@@ -1,155 +1,142 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ECellLogo } from "./ECellLogo";
 
-const WIRE_COPY = "PRINTING TODAY'S EDITION";
+// Wire-room one-liners. One is picked at random on every open so no two visits
+// print the same edition. Kept short and in the paper's dry newsroom voice.
+const WIRE_LINES = [
+  "Printing today's edition",
+  "The ink is still wet",
+  "Stop the presses",
+  "Setting the front page",
+  "Rolling the presses",
+  "Gathering the wire",
+  "Chasing the headlines",
+  "Straight off the press",
+  "Filing late copy",
+  "Composing the masthead",
+];
 
-function useTeletype(text: string, typeSpeed = 55, holdMs = 900, eraseSpeed = 30) {
-  const [display, setDisplay] = useState("");
-
-  useEffect(() => {
-    let i = 0;
-    let timeout: ReturnType<typeof setTimeout>;
-    let mode: "typing" | "holding" | "erasing" = "typing";
-
-    const tick = () => {
-      if (mode === "typing") {
-        i++;
-        setDisplay(text.slice(0, i));
-        if (i >= text.length) {
-          mode = "holding";
-          timeout = setTimeout(tick, holdMs);
-          return;
-        }
-        timeout = setTimeout(tick, typeSpeed);
-      } else if (mode === "holding") {
-        mode = "erasing";
-        timeout = setTimeout(tick, eraseSpeed);
-      } else {
-        i--;
-        setDisplay(text.slice(0, i));
-        if (i <= 0) {
-          mode = "typing";
-          timeout = setTimeout(tick, typeSpeed * 2);
-          return;
-        }
-        timeout = setTimeout(tick, eraseSpeed);
-      }
-    };
-
-    timeout = setTimeout(tick, typeSpeed);
-    return () => clearTimeout(timeout);
-  }, [text, typeSpeed, holdMs, eraseSpeed]);
-
-  return display;
-}
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function LoadingScreen() {
-  const typed = useTeletype(WIRE_COPY);
+  const reduce = useReducedMotion();
+
+  // Pick the wire line on the client only — a random pick during render would
+  // differ between the server and client HTML and trip a hydration warning.
+  const [line, setLine] = useState("");
+  useEffect(() => {
+    setLine(WIRE_LINES[Math.floor(Math.random() * WIRE_LINES.length)]);
+  }, []);
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] grid place-items-center bg-[color:var(--paper)] overflow-hidden"
+      className="fixed inset-0 z-[100] grid place-items-center overflow-hidden"
+      style={{ backgroundColor: "var(--paper)" }}
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.45, ease: "easeInOut" }}
+      transition={{ duration: 0.5, ease: "easeInOut" }}
     >
-      {/* Background Newsletter Layout Skeleton (Faded & blurred) */}
-      <div
-        className="absolute inset-0 select-none pointer-events-none opacity-20 dark:opacity-10 flex flex-col overflow-hidden w-full h-full"
-        style={{ filter: "blur(3px)" }}
-      >
-        <div className="w-full flex flex-col py-4 px-8 gap-3" style={{ borderBottom: "4px double var(--rule)" }}>
-          <div className="flex justify-between items-center text-[10px]">
-            <div className="w-16 h-3 bg-zinc-400/30 dark:bg-zinc-600/30" />
-            <div className="w-40 h-3 bg-zinc-400/30 dark:bg-zinc-600/30" />
-            <div className="w-20 h-3 bg-zinc-400/30 dark:bg-zinc-600/30" />
-          </div>
-          <div className="h-10 bg-zinc-400/30 dark:bg-zinc-600/30 w-1/3 mx-auto mt-2" />
-          <div className="h-6 bg-zinc-300/30 dark:bg-zinc-700/30 w-1/2 mx-auto" />
-        </div>
+      {/* Masthead frame: a double rule up top and a single rule below that draw
+          inward, so the whole viewport reads as a sheet being set. */}
+      <motion.div
+        className="absolute inset-x-0 top-0 origin-center"
+        style={{ borderTop: "3px solid var(--rule-double)" }}
+        initial={{ scaleX: reduce ? 1 : 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.7, ease: EASE }}
+      />
+      <motion.div
+        className="absolute inset-x-0 top-[3px] origin-center"
+        style={{ borderTop: "1px solid var(--rule)" }}
+        initial={{ scaleX: reduce ? 1 : 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
+      />
+      <motion.div
+        className="absolute inset-x-0 bottom-0 origin-center"
+        style={{ borderTop: "2px solid var(--rule-double)" }}
+        initial={{ scaleX: reduce ? 1 : 0 }}
+        animate={{ scaleX: 1 }}
+        transition={{ duration: 0.7, ease: EASE }}
+      />
 
-        <div className="flex-1 flex px-8 py-6 gap-6 w-full max-w-7xl mx-auto overflow-hidden">
-          <div className="hidden md:flex flex-col w-1/4 gap-6 border-r border-[color:var(--rule)] pr-6">
-            <div className="h-4 bg-zinc-400/30 dark:bg-zinc-600/30 w-1/2" />
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="flex flex-col gap-2 pb-4 border-b border-[color:var(--rule-soft)]">
-                <div className="h-3 bg-zinc-300/30 dark:bg-zinc-700/30 w-1/3" />
-                <div className="h-4 bg-zinc-400/30 dark:bg-zinc-600/30 w-full" />
-                <div className="h-3 bg-zinc-300/30 dark:bg-zinc-700/30 w-5/6" />
-              </div>
-            ))}
-          </div>
-          <div className="flex-1 flex flex-col gap-6">
-            <div className="h-4 bg-zinc-400/30 dark:bg-zinc-600/30 w-1/3" />
-            <div className="h-48 bg-zinc-300/30 dark:bg-zinc-700/30 w-full" />
-            <div className="h-6 bg-zinc-400/30 dark:bg-zinc-600/30 w-3/4" />
-            <div className="h-4 bg-zinc-300/30 dark:bg-zinc-700/30 w-full" />
-          </div>
-          <div className="hidden lg:flex flex-col w-1/3 gap-6 border-l border-[color:var(--rule)] pl-6">
-            <div className="border border-[color:var(--rule)] p-4 flex flex-col gap-3 min-h-[160px] bg-zinc-400/10 dark:bg-zinc-600/10">
-              <div className="flex justify-between items-center">
-                <div className="h-3 bg-zinc-400/30 dark:bg-zinc-600/30 w-1/3" />
-                <div className="flex gap-1">
-                  <div className="w-8 h-1.5 bg-[#376ff4]/30" />
-                  <div className="w-4 h-1.5 bg-zinc-400/30" />
-                  <div className="w-4 h-1.5 bg-zinc-400/30" />
-                </div>
-              </div>
-              <div className="h-3 bg-zinc-300/30 dark:bg-zinc-700/30 w-1/2" />
-              <div className="h-5 bg-zinc-400/30 dark:bg-zinc-600/30 w-full" />
-              <div className="h-3 bg-zinc-300/30 dark:bg-zinc-700/30 w-5/6" />
-            </div>
-            <div className="border border-[color:var(--rule)] p-4 flex flex-col gap-3 min-h-[140px] bg-zinc-400/10 dark:bg-zinc-600/10">
-              <div className="h-3 bg-zinc-400/30 dark:bg-zinc-600/30 w-1/3" />
-              <div className="h-4 bg-zinc-300/30 dark:bg-zinc-700/30 w-full" />
-              <div className="h-4 bg-zinc-300/30 dark:bg-zinc-700/30 w-5/6" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Center Loading Card */}
-      <div
-        className="relative z-10 p-8 bg-[color:var(--paper)] border border-[color:var(--rule)] flex flex-col items-center gap-4 text-center max-w-sm w-full mx-4 shadow-[0_12px_40px_rgba(22, 46, 147, 0.25)]"
-        style={{ borderRadius: "0px" }}
-      >
-        {/* E-Cell Logo Shield */}
-        <ECellLogo className="h-14 w-14 mb-1" />
-
-        {/* E-Cell Gazette wordmark */}
-        <h1
-          style={{
-            color: "var(--ink)",
-            fontSize: "2.5rem",
-            lineHeight: 1.1,
-            fontFamily: "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
-            margin: 0,
-            whiteSpace: "nowrap",
-            fontWeight: 700,
-          }}
+      {/* Center composition — borderless and airy, the wordmark carries it. */}
+      <div className="relative z-10 flex flex-col items-center gap-5 px-6 text-center">
+        {/* Logo — a quiet settle. */}
+        <motion.div
+          initial={reduce ? { opacity: 1 } : { scale: 0.86, opacity: 0, y: 6 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: EASE }}
         >
-          E-Cell Gazette
-        </h1>
+          <ECellLogo className="h-12 w-12" />
+        </motion.div>
 
-        {/* Wire copy: a single teletype line, like AP wire copy coming through */}
-        <div
-          className="mt-3 pt-3 w-full flex items-center justify-center gap-[2px]"
-          style={{ borderTop: "1px solid var(--rule)" }}
-        >
-          <span
-            className="text-[11px] tracking-[0.18em] uppercase"
-            style={{ fontFamily: "var(--font-body)", color: "var(--ink-70)" }}
+        {/* Masthead — inked on left→right with a clip reveal + focus-in blur. */}
+        <div className="overflow-hidden" style={{ padding: "0 0.1em" }}>
+          <motion.h1
+            style={{
+              color: "var(--ink)",
+              fontSize: "clamp(2rem, 9vw, 3rem)",
+              lineHeight: 1.05,
+              fontFamily:
+                "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
+              margin: 0,
+              whiteSpace: "nowrap",
+              fontWeight: 700,
+            }}
+            initial={
+              reduce
+                ? { opacity: 1 }
+                : { clipPath: "inset(0 100% 0 0)", opacity: 0, filter: "blur(8px)" }
+            }
+            animate={{ clipPath: "inset(0 0% 0 0)", opacity: 1, filter: "blur(0px)" }}
+            transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
           >
-            {typed}
-          </span>
-          <motion.span
-            className="inline-block w-[6px] h-[12px]"
-            style={{ background: "#376ff4" }}
-            animate={{ opacity: [1, 1, 0, 0] }}
-            transition={{ duration: 0.9, repeat: Infinity, times: [0, 0.5, 0.5, 1], ease: "linear" }}
+            E-Cell Gazette
+          </motion.h1>
+        </div>
+
+        {/* Cobalt rule drawing out beneath the masthead. */}
+        <motion.div
+          className="h-[2px] origin-left"
+          style={{ width: "min(72vw, 280px)", background: "#376ff4" }}
+          initial={{ scaleX: reduce ? 1 : 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ duration: 0.6, ease: EASE, delay: 0.5 }}
+        />
+
+        {/* Rotating wire line — a clean fade-up once it's chosen. */}
+        <div style={{ minHeight: "1.4em" }}>
+          {line && (
+            <motion.p
+              key={line}
+              className="text-[11px] tracking-[0.22em] uppercase"
+              style={{ fontFamily: "var(--font-label)", color: "var(--ink-60)", margin: 0 }}
+              initial={reduce ? { opacity: 1 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE, delay: 0.35 }}
+            >
+              {line}
+            </motion.p>
+          )}
+        </div>
+
+        {/* Print bar — a determinate cobalt fill, like a sheet run through the
+            press. Runs a touch faster than the ~2s min load so it reads as
+            "done" just before the paper drops in. */}
+        <div
+          className="overflow-hidden"
+          style={{ width: "min(72vw, 280px)", height: "2px", background: "var(--rule-soft)" }}
+        >
+          <motion.div
+            className="h-full origin-left"
+            style={{ width: "100%", background: "#376ff4", opacity: 0.55 }}
+            initial={{ scaleX: reduce ? 1 : 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 1.7, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
           />
         </div>
       </div>

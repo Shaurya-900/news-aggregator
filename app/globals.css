@@ -383,14 +383,14 @@ a:hover {
 
 /* ── Panel: a filed sheet on the editor's desk ─────────────────────────
    Cobalt top-spine echoes the masthead rule; soft elevation lifts it off
-   the paper. Scrolls internally so the page itself never scrolls. */
+   the paper. Panels grow to fit their content and the whole page scrolls as
+   one — no internal scroll boxes. */
 .admin-panel {
   position: relative;
   border: 1px solid var(--rule-strong);
   border-top: 3px solid var(--rule-double);
   background: var(--paper);
   padding: 0 1.25rem 1.25rem;
-  overflow-y: auto;
   min-height: 0;
   box-shadow: 0 1px 2px rgba(15, 27, 61, 0.05),
     0 10px 30px -18px rgba(15, 27, 61, 0.35);
@@ -427,11 +427,10 @@ a:hover {
   }
 }
 
-/* Sticky panel header — the "department stamp" bar. Pins while rows scroll. */
+/* Panel header — the "department stamp" bar. Static now that the page scrolls
+   as one (a sticky header here would collide with the sticky PageHeader). */
 .admin-panel__head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+  position: static;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;

@@ -7,6 +7,7 @@ import {
 } from "@/lib/db";
 import { PageHeader } from "@/components/PageHeader";
 import { AdminDashboard } from "@/components/AdminDashboard";
+import { Footer } from "@/components/Footer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function AdminPage() {
 
   if (!(await isAdmin())) {
     return (
-      <div style={{ minHeight: "100vh" }}>
+      <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
         <PageHeader title="Admin" />
         <p
           style={{
@@ -32,11 +33,13 @@ export default async function AdminPage() {
             color: "var(--ink-60)",
             textAlign: "center",
             padding: "4rem 1.5rem",
+            flex: 1,
           }}
         >
           You don't have access to this page. If you're an E-Cell admin, ask for
           the <code>admin</code> role to be set on your account.
         </p>
+        <Footer />
       </div>
     );
   }
@@ -47,23 +50,24 @@ export default async function AdminPage() {
     getFeedbackAnalytics(),
   ]);
 
-  // Full-height, no-scroll 2x2 quadrant shell — but only at desktop widths.
-  // On mobile the 4 panels stack in one column; forcing 100vh+hidden there
-  // would clip the bottom panels with no way to reach them, so mobile falls
-  // back to normal page scroll (see AdminDashboard's responsive grid).
+  // Seamless single-scroll shell: the dashboard lays its panels out in two
+  // flowing columns (one column on mobile) that grow to fit their content, and
+  // the whole page scrolls as one — no fixed-height quadrants or inner scroll
+  // boxes.
   return (
-    <div className="flex flex-col lg:h-screen lg:overflow-hidden">
+    <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       <PageHeader
         title="Admin Dashboard"
-        subtitle="Add posts, review submissions, and read feedback — all on one screen."
+        subtitle="Add posts, review submissions, and read feedback — all in one place."
       />
-      <div className="lg:flex-1 lg:min-h-0">
+      <div style={{ flex: 1 }}>
         <AdminDashboard
           initialPending={pending}
           initialPosts={allPosts}
           initialFeedback={feedback}
         />
       </div>
+      <Footer />
     </div>
   );
 }

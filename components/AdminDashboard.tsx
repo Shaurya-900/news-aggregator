@@ -168,9 +168,9 @@ export function AdminDashboard({
   }, [livePosts, query, statusFilter]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 lg:h-full lg:grid-rows-2 gap-3 p-3">
+    <div style={{ padding: "0.75rem" }}>
 
-      {/* Errors float as a toast so they never disturb the fixed quadrant grid. */}
+      {/* Errors float as a toast so they never disturb the layout. */}
       {error && (
         <div
           role="alert"
@@ -191,6 +191,12 @@ export function AdminDashboard({
           {error}
         </div>
       )}
+
+      {/* Two columns that flow independently on lg (one column on mobile), so
+          panels grow to their content and the whole page scrolls as one. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        {/* Left column */}
+        <div className="flex flex-col gap-3 flex-1 min-w-0">
 
       {/* ── 1. Add Post ─────────────────────────────────────────────── */}
       <section className="admin-panel" style={stagger(0)}>
@@ -295,6 +301,10 @@ export function AdminDashboard({
           </ul>
         )}
       </section>
+
+        </div>
+        {/* Right column */}
+        <div className="flex flex-col gap-3 flex-1 min-w-0">
 
       {/* ── 3. Pending approvals ────────────────────────────────────── */}
       <section className="admin-panel" style={stagger(2)}>
@@ -414,6 +424,8 @@ export function AdminDashboard({
           </div>
         )}
       </section>
+        </div>
+      </div>
     </div>
   );
 }
