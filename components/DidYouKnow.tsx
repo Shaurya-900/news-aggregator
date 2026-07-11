@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CarouselNav } from "./CarouselNav";
 
 const CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUOn_8yfuqDLVXuUAiTo5S0AiCP6INX0D0TEWdt73ymmFOuCtgBZE6Fogy6-V1FQcKlYnrqh4mefxW/pub?output=csv";
@@ -45,7 +46,10 @@ export function DidYouKnowStrip() {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const minSwipeDistance = 50;
 
   useEffect(() => {
     getSharedFacts().then((picked) => setFacts(picked));
@@ -82,16 +86,38 @@ export function DidYouKnowStrip() {
 
   const fact = displayFacts[current] ?? displayFacts[0];
 
-  // On touch devices: tap toggles pause/resume, no hover handlers.
-  // On non-touch (laptop/desktop): hover pauses, leaving resumes, click does nothing extra.
-  const hoverHandlers = isTouch
-    ? {}
+  const go = (delta: number) => {
+    const len = displayFacts.length;
+    if (len === 0) return;
+    setCurrent((prev) => (((prev + delta) % len) + len) % len);
+  };
+
+  // Horizontal swipe (touch). A genuine swipe navigates; a tap (little/no
+  // movement) toggles pause — so the two gestures don't fight each other.
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+  const onTouchMove = (e: React.TouchEvent) => setTouchEnd(e.targetTouches[0].clientX);
+  const onTouchEnd = () => {
+    if (touchStart === null) return;
+    const distance = touchEnd === null ? 0 : touchStart - touchEnd;
+    if (Math.abs(distance) > minSwipeDistance) {
+      go(distance > 0 ? 1 : -1); // left-swipe → next, right-swipe → prev
+    } else {
+      setPaused((p) => !p);
+    }
+    setTouchStart(null);
+    setTouchEnd(null);
+  };
+
+  // Non-touch (laptop/desktop): hover pauses, leaving resumes.
+  const interactionHandlers = isTouch
+    ? { onTouchStart, onTouchMove, onTouchEnd }
     : {
       onMouseEnter: () => setPaused(true),
       onMouseLeave: () => setPaused(false),
     };
-
-  const clickHandler = isTouch ? { onClick: () => setPaused((p) => !p) } : {};
 
   return (
     <div
@@ -102,8 +128,7 @@ export function DidYouKnowStrip() {
         borderRadius: "0px",
         minHeight: "200px",
       }}
-      {...hoverHandlers}
-      {...clickHandler}
+      {...interactionHandlers}
     >
       {/* top label bar */}
       <div
@@ -118,26 +143,11 @@ export function DidYouKnowStrip() {
         <span className="uppercase text-white/60">
           Did You Know
         </span>
-        <div className="flex gap-1 items-center">
-          {displayFacts.map((_, i) => (
-            <button
-              key={i}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrent(i);
-              }}
-              style={{
-                height: "3px",
-                width: i === current ? "24px" : "8px",
-                backgroundColor: i === current ? "#376ff4" : "rgba(255, 255, 255, 0.4)",
-                transition: "width 0.3s ease, background-color 0.3s ease",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            />
-          ))}
-        </div>
+        <CarouselNav
+          count={displayFacts.length}
+          current={current}
+          onSelect={setCurrent}
+        />
       </div>
 
       {/* rotating fact card text block */}

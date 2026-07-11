@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowIcon } from "./ArrowIcon";
 import { BookmarkButton } from "./BookmarkButton";
+import { CarouselNav } from "./CarouselNav";
 import type { Article } from "@/lib/types";
 
 interface FeaturedTextPanelProps {
@@ -109,23 +110,11 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
         <span className="uppercase text-white/60">
           Editor's Picks
         </span>
-        <div className="flex gap-1 items-center">
-          {displayArticles.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrent(i)}
-              style={{
-                height: "3px",
-                width: i === current ? "24px" : "8px",
-                backgroundColor: i === current ? "#376ff4" : "rgba(255, 255, 255, 0.3)",
-                transition: "width 0.3s ease, background-color 0.3s ease",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            />
-          ))}
-        </div>
+        <CarouselNav
+          count={displayArticles.length}
+          current={current}
+          onSelect={setCurrent}
+        />
       </div>
 
       {/* Bookmark overlay — sibling of the link so a click saves, not navigates. */}
