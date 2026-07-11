@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import type { Article } from "@/lib/types";
+import { BookmarkButton } from "./BookmarkButton";
 
 interface NewsCardProps {
   article: Article;
@@ -9,6 +10,8 @@ interface NewsCardProps {
   featured?: boolean;
   /** Top Stories articles get a newspaper-style drop cap on the summary. */
   dropcap?: boolean;
+  /** E-Cell Highlight styling: accent border + ribbon. */
+  highlight?: boolean;
 }
 
 function formatDate(iso: string): string {
@@ -26,6 +29,7 @@ export function NewsCard({
   index,
   featured = false,
   dropcap = false,
+  highlight = false,
 }: NewsCardProps) {
   const headlineClass = featured
     ? "text-2xl sm:text-3xl leading-[1.1] text-[color:var(--headline)] group-hover:text-[color:var(--ink)] line-clamp-3"
@@ -34,6 +38,11 @@ export function NewsCard({
   const summaryBase = featured
     ? "text-sm leading-relaxed"
     : "text-xs leading-relaxed";
+  // Internal (user-written) stories have a relative /story/... url — open those
+  // in the same tab and without the external-link rel. External news opens in a
+  // new tab as before.
+  const isInternal = article.url.startsWith("/");
+
   // Only drop-cap summaries that open with a letter/digit — a giant floated
   // quotation mark or dash reads as a rendering glitch, not typography.
   const showDropcap = dropcap && /^[A-Za-z0-9]/.test(article.summary ?? "");
@@ -54,6 +63,7 @@ export function NewsCard({
       }}
       exit={{ opacity: 0, y: -6, transition: { duration: 0.25, ease: "easeIn" } }}
       style={{
+        position: "relative",
         borderBottom: "1px solid var(--rule)",
         padding: "0.8rem",
         paddingBottom: "1.2rem",
@@ -61,13 +71,47 @@ export function NewsCard({
         transition:
           "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
         willChange: "transform",
+        // E-Cell Highlight: accent frame so it reads as featured, not a normal
+        // card. Extra top padding clears the absolutely-positioned ribbon.
+        ...(highlight && {
+          border: "1px solid #376ff4",
+          borderLeft: "3px solid #376ff4",
+          background: "rgba(55,111,244,0.04)",
+          paddingTop: "2.1rem",
+        }),
       }}
-      className="group hover:-translate-y-[2px] hover:shadow-[0_10px_28px_rgba(15,27,61,0.12)] cursor-pointer"
+      className="group hover:-translate-y-[2px] hover:shadow-[0_10px_28px_rgba(22,46,147,0.35)] cursor-pointer"
     >
+      {highlight && (
+        <span
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            zIndex: 5,
+            background: "#376ff4",
+            color: "#fff",
+            fontFamily: "var(--font-label)",
+            fontSize: "10px",
+            fontWeight: 700,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            padding: "3px 8px",
+          }}
+        >
+          ★ E-Cell Highlight
+        </span>
+      )}
+
+      {/* Bookmark overlay — sits above the link so a click saves, not navigates. */}
+      <div style={{ position: "absolute", top: "0.6rem", right: "0.6rem", zIndex: 5 }}>
+        <BookmarkButton articleId={article.id} />
+      </div>
+
       <a
         href={article.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={isInternal ? undefined : "_blank"}
+        rel={isInternal ? undefined : "noopener noreferrer"}
         // px-4 on mobile gives the text breathing room from the screen edge;
         // sm:px-0 removes it on desktop, where the column layout already spaces
         // things out. The image cancels this padding (below) to stay full-bleed.
@@ -76,11 +120,11 @@ export function NewsCard({
       >
         {article.image && (
           <div
-            className="-mx-4 sm:mx-0 group-hover:shadow-[0_12px_24px_rgba(15,27,61,0.22)] group-hover:-translate-y-1"
+            className="-mx-4 sm:mx-0 group-hover:shadow-[0_12px_24px_rgba(22,46,147,0.38)] group-hover:-translate-y-1"
             style={{
               aspectRatio: "16/9",
               overflow: "hidden",
-              borderRadius: "6px",
+              borderRadius: "0px",
               backgroundColor: "var(--card-bg)",
               transition:
                 "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
@@ -104,14 +148,26 @@ export function NewsCard({
         )}
 
         <div
-          style={{ display: "flex", alignItems: "center", gap: "6px" }}
-          className="text-[10px] tracking-[0.15em] uppercase"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            rowGap: "4px",
+            gap: "6px",
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
+            // Imageless cards (highlights with no picture) put this row directly
+            // under the absolutely-positioned bookmark button; reserve space on
+            // the right so the category pill can't render underneath it.
+            paddingRight: article.image ? undefined : "2.25rem",
+          }}
+          className="uppercase"
         >
           <span
             style={{
-              fontFamily: "'Newsreader', Georgia, serif",
               color: "var(--ink-60)",
-              fontWeight: 700,
             }}
           >
             {article.source}
@@ -119,32 +175,36 @@ export function NewsCard({
           <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
+            style={{ color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
           <span style={{ color: "var(--ink-40)" }}>·</span>
-          <span
-            style={{
-              fontFamily: "'Newsreader', Georgia, serif",
-              color: "#376ff4",
-              border: "1px solid #376ff4",
-              padding: "1px 6px",
-              display: "inline-block",
-              transition:
-                "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
-            }}
-            className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
-          >
-            {article.category}
-          </span>
+          {article.categories?.map((cat) => (
+            <span
+              key={cat}
+              style={{
+                fontFamily: "var(--font-label)",
+                color: "var(--color-brand)",
+                border: "1px solid var(--color-brand)",
+                padding: "1px 6px",
+                display: "inline-block",
+                marginRight: "4px",
+                transition:
+                  "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
+              }}
+              className="hover:bg-[rgba(55,111,244,0.08)] hover:text-[var(--color-brand-dark)] hover:border-[var(--color-brand-dark)] cursor-pointer"
+            >
+              {cat}
+            </span>
+          ))}
         </div>
 
         <h3
           style={{
-            fontFamily: "'Fraunces', Georgia, serif",
+            fontFamily: "var(--font-headline)",
             margin: 0,
-            fontWeight: featured ? 800 : 700,
+            fontWeight: 600,
             letterSpacing: featured ? "-0.01em" : "normal",
             transition: "color 0.25s ease, text-decoration-color 0.25s ease",
           }}
@@ -153,7 +213,15 @@ export function NewsCard({
           {article.title}
         </h3>
 
-        <p style={{ color: "var(--ink-80)", margin: 0 }} className={summaryClass}>
+        <p
+          style={{
+            fontFamily: "var(--font-body)",
+            fontWeight: 400,
+            color: "var(--ink-80)",
+            margin: 0,
+          }}
+          className={summaryClass}
+        >
           {showDropcap && article.summary ? (
             <>
               <span
@@ -163,8 +231,8 @@ export function NewsCard({
                   // ≈ 2 body lines so exactly two lines wrap beside it; margin-top
                   // nudges the cap-top onto the first line and baseline onto line 2.
                   float: "left",
-                  fontFamily: "'Playfair Display', Georgia, serif",
-                  fontWeight: 800,
+                  fontFamily: "var(--font-headline)",
+                  fontWeight: 600,
                   fontSize: "3.35em",
                   lineHeight: 0.97,
                   marginTop: "-0.04em",
@@ -183,14 +251,16 @@ export function NewsCard({
 
         <span
           style={{
-            fontFamily: "'Newsreader', Georgia, serif",
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
             color: "var(--ink-70)",
-            fontWeight: "bold",
             display: "flex",
             alignItems: "center",
             gap: "4px",
           }}
-          className="text-[10px] uppercase tracking-widest read-story-link-light"
+          className="uppercase read-story-link-light"
         >
           Read full story
           <span

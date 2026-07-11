@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import type { Article } from "@/lib/types";
+import { BookmarkButton } from "./BookmarkButton";
 
 interface TextNewsCardProps {
   article: Article;
@@ -30,29 +31,46 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
       }}
       exit={{ opacity: 0, y: -5, transition: { duration: 0.22, ease: "easeIn" } }}
       style={{
+        position: "relative",
         borderBottom: "1px solid var(--rule)",
         paddingTop: "0.1rem",
         paddingBottom: "1.1rem",
         marginBottom: "0.9rem",
       }}
-      className="group last:border-b-0 px-3 py-2 -mx-3 rounded-[6px] transition-colors duration-300 ease-out hover:bg-[color:var(--hover-wash)] cursor-pointer"
+      className="group last:border-b-0 px-3 py-2 -mx-3 transition-colors duration-300 ease-out hover:bg-[color:var(--hover-wash)] cursor-pointer"
     >
+      {/* Bookmark overlay — sibling of the link so a click saves, not navigates. */}
+      <div style={{ position: "absolute", top: "0.35rem", right: "0.35rem", zIndex: 5 }}>
+        <BookmarkButton articleId={article.id} />
+      </div>
+
       <a
         href={article.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={article.url.startsWith("/") ? undefined : "_blank"}
+        rel={article.url.startsWith("/") ? undefined : "noopener noreferrer"}
         style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}
       >
         {/* Source + date */}
         <div
-          style={{ display: "flex", alignItems: "center", gap: 5 }}
-          className="text-[10px] tracking-[0.15em] uppercase"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            rowGap: "4px",
+            gap: 5,
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
+            // Reserve space so a long source name can't render underneath the
+            // absolutely-positioned bookmark button in the top-right corner.
+            paddingRight: "1.75rem",
+          }}
+          className="uppercase"
         >
           <span
             style={{
-              fontFamily: "'Newsreader', Georgia, serif",
               color: "var(--ink-60)",
-              fontWeight: 700,
             }}
           >
             {article.source}
@@ -60,7 +78,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
           <span style={{ color: "var(--ink-40)" }}>·</span>
           <time
             dateTime={article.published_date}
-            style={{ fontFamily: "'Newsreader', Georgia, serif", color: "var(--ink-60)" }}
+            style={{ color: "var(--ink-60)" }}
           >
             {formatDate(article.published_date)}
           </time>
@@ -69,7 +87,7 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Headline */}
         <h3
           style={{
-            fontFamily: "'Fraunces', Georgia, serif",
+            fontFamily: "var(--font-headline)",
             color: "var(--ink)",
             margin: 0,
             fontWeight: 600,
@@ -84,7 +102,12 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Summary */}
         {article.summary && (
           <p
-            style={{ color: "var(--ink-80)", margin: 0 }}
+            style={{
+              fontFamily: "var(--font-body)",
+              fontWeight: 400,
+              color: "var(--ink-80)",
+              margin: 0,
+            }}
             className="text-xs leading-relaxed line-clamp-2"
           >
             {article.summary}
@@ -94,18 +117,21 @@ export function TextNewsCard({ article, index }: TextNewsCardProps) {
         {/* Category pill */}
         <span
           style={{
-            fontFamily: "'Newsreader', Georgia, serif",
-            color: "#376ff4",
-            border: "1px solid #376ff4",
+            fontFamily: "var(--font-label)",
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.12em",
+            color: "var(--color-brand)",
+            border: "1px solid var(--color-brand)",
             padding: "1px 6px",
             display: "inline-block",
             marginTop: "2px",
             width: "fit-content",
             transition: "color 0.2s ease-out, border-color 0.2s ease-out, background-color 0.2s ease-out",
           }}
-          className="text-[9.5px] tracking-[0.14em] uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[#2f62e0] hover:border-[#2f62e0] cursor-pointer"
+          className="uppercase hover:bg-[rgba(55,111,244,0.08)] hover:text-[var(--color-brand-dark)] hover:border-[var(--color-brand-dark)] cursor-pointer"
         >
-          {article.category}
+          {article.categories?.join(" / ")}
         </span>
       </a>
     </motion.article>

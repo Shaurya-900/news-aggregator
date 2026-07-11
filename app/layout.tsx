@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import Script from "next/script";
+import { ClerkProvider } from "@clerk/nextjs";
+import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
+import { SavedProvider } from "@/components/SavedProvider";
+import { BackToTop } from "@/components/BackToTop";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "E-Cell News — Shiv Nadar University",
@@ -20,23 +17,33 @@ export const metadata: Metadata = {
  * dark-mode visitor never sees a white flash. Runs inline as the first thing
  * in <body>.
  */
-const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}})()`;
+const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}catch(e){}})()`;
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: some browser extensions inject attributes onto
-    // <html>/<body> before React hydrates (e.g. data-* channel ids). That's
-    // outside our control and harmless, so we tell React not to warn about
-    // attribute mismatches on these two elements.
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body suppressHydrationWarning className="min-h-screen font-sans antialiased">
-        <Script id="theme-init" strategy="beforeInteractive">
-          {themeInitScript}
-        </Script>
-        {children}
-      </body>
-    </html>
+    // ClerkProvider makes auth state available to every client component
+    // (useUser, <UserButton/>, etc.) and every server call to auth().
+    <ClerkProvider>
+      {/* suppressHydrationWarning: some browser extensions inject attributes
+          onto <html>/<body> before React hydrates (e.g. data-* channel ids).
+          That's outside our control and harmless, so we tell React not to warn
+          about attribute mismatches on these two elements. */}
+      <html lang="en" suppressHydrationWarning>
+        <body
+          suppressHydrationWarning
+          className={`${fraunces.variable} ${sourceSerif.variable} ${inter.variable} ${unifraktur.variable} min-h-screen font-sans antialiased`}
+        >
+          <Script id="theme-init" strategy="beforeInteractive">
+            {themeInitScript}
+          </Script>
+          <SavedProvider>
+            {children}
+            <BackToTop />
+          </SavedProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

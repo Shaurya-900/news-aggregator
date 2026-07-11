@@ -1,5 +1,5 @@
 // Filter chips shown in the FilterCarousel. "All" is the catch-all view.
-export const CATEGORIES = ["All", "Funding", "AI", "Web3"] as const;
+export const CATEGORIES = ["All", "Funding", "AI", "Web3", "IPO", "Policy", "M&A", "Leadership"] as const;
 
 export type Filter = (typeof CATEGORIES)[number];
 
@@ -7,11 +7,22 @@ export type Filter = (typeof CATEGORIES)[number];
 // for items the ingestion pipeline can't confidently bucket.
 export type Category = Exclude<Filter, "All"> | "General";
 
+// Where an article came from. Drives which surface it shows on:
+//   - "rss"      → the RSS ingestion pipeline (default, auto-approved)
+//   - "linkedin" → the E-Cell's LinkedIn posts (ingested as highlights)
+//   - "ecell"    → internal posts an admin adds manually in the dashboard
+//   - "user"     → submitted by a visitor via /submit (needs admin approval)
+export type SourceType = "rss" | "linkedin" | "ecell" | "user";
+
+// Moderation state. Only "APPROVED" articles appear on the public feed.
+// RSS + LinkedIn items are born "APPROVED"; user submissions start "PENDING".
+export type ArticleStatus = "PENDING" | "APPROVED" | "REJECTED";
+
 /**
  * Canonical article shape used across the UI.
  *
  * Mirrors the Turso `articles` table (title, summary, source, url,
- * published_date, category) so the API route can swap mock data for a real
+ * published_date, categories) so the API route can swap mock data for a real
  * DB/RSS query without the frontend changing. `id` and `image` are UI-side
  * conveniences — `image` is optional because RSS items don't always carry one.
  */
@@ -22,8 +33,19 @@ export interface Article {
   source: string;
   url: string;
   published_date: string; // ISO 8601 string
-  category: Category;
+  categories: Category[];
   image?: string;
+  // Added in v3 (saved posts / LinkedIn / submissions). Optional so older code
+  // paths and mock data that don't set them still type-check.
+  sourceType?: SourceType;
+  status?: ArticleStatus;
+  // E-Cell Highlight (Step 3): whether this post is currently featured, and the
+  // ISO timestamp it became a highlight (drives the 2-day expiry in the feed).
+  isHighlight?: boolean;
+  highlightAt?: string | null;
+  // True when the currently signed-in user has bookmarked this article. The API
+  // sets this per-request; it is not a column on the articles table.
+  saved?: boolean;
 }
 
 export interface NewsResponse {

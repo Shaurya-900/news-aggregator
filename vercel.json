@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/fetch-news",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/fetch-linkedin",
+      "schedule": "0 6 * * *"
     }
   ]
 }

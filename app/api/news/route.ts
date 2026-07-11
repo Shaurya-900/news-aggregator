@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    // Public feed = all approved articles, including E-Cell/LinkedIn highlights
+    // (they render natively in the feed with distinct styling; see FeedLayout)
+    // and approved user submissions.
     const articles = await getArticles();
 
     const payload: NewsResponse = {
