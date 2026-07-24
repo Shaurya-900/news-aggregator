@@ -139,7 +139,9 @@ export function FloatingLinkedInButton() {
       }
     });
 
-    observer.observe(elfsightRef.current, { childList: true, subtree: true });
+    if (elfsightRef.current) {
+      observer.observe(elfsightRef.current, { childList: true, subtree: true });
+    }
 
     const timer = setTimeout(() => {
       setIsFeedLoading(false);
