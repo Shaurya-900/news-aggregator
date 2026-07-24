@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 
 /**
  * Shared prev / next + dash indicators for the dark info panels (Editor's
@@ -9,11 +9,15 @@ export function CarouselNav({
   count,
   current,
   onSelect,
+  isPaused,
+  onTogglePause,
 }: {
   count: number;
   current: number;
   /** Called with the target index (already wrapped into range). */
   onSelect: (index: number) => void;
+  isPaused?: boolean;
+  onTogglePause?: () => void;
 }) {
   if (count <= 1) return null;
 
@@ -24,8 +28,6 @@ export function CarouselNav({
   };
 
   const arrowStyle: React.CSSProperties = {
-    display: "grid",
-    placeItems: "center",
     width: "18px",
     height: "18px",
     background: "none",
@@ -36,12 +38,30 @@ export function CarouselNav({
 
   return (
     <div className="flex items-center gap-1.5">
+      {onTogglePause && (
+        <button
+          type="button"
+          aria-label={isPaused ? "Play" : "Pause"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePause();
+          }}
+          style={arrowStyle}
+          className="grid md:hidden place-items-center text-white/50 hover:text-white transition-colors mr-1"
+        >
+          {isPaused ? (
+            <Play size={10} fill="currentColor" className="stroke-none" />
+          ) : (
+            <Pause size={10} fill="currentColor" className="stroke-none" />
+          )}
+        </button>
+      )}
       <button
         type="button"
         aria-label="Previous"
         onClick={go(current - 1)}
         style={arrowStyle}
-        className="text-white/50 hover:text-white transition-colors"
+        className="grid place-items-center text-white/50 hover:text-white transition-colors"
       >
         <ChevronLeft size={15} strokeWidth={2.25} />
       </button>
@@ -72,7 +92,7 @@ export function CarouselNav({
         aria-label="Next"
         onClick={go(current + 1)}
         style={arrowStyle}
-        className="text-white/50 hover:text-white transition-colors"
+        className="grid place-items-center text-white/50 hover:text-white transition-colors"
       >
         <ChevronRight size={15} strokeWidth={2.25} />
       </button>

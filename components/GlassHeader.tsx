@@ -209,6 +209,7 @@ export function GlassHeader({
             search box). Below lg the zone stops at the search reserve so the
             title can't slide under the box on tighter screens. */}
         <div
+          className="masthead-title-zone"
           style={{
             position: "absolute",
             left: "24px",

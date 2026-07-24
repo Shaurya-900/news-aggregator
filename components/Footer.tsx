@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ECellLogo } from "./ECellLogo";
 
 /**
  * Editorial colophon footer for the Gazette. Square, rule-lined, and typeset in
@@ -19,7 +20,6 @@ const labelStyle: React.CSSProperties = {
 const linkStyle: React.CSSProperties = {
   fontFamily: "var(--font-body)",
   fontSize: "14px",
-  color: "var(--ink-80)",
   lineHeight: 1.9,
   display: "block",
   width: "fit-content",
@@ -41,7 +41,7 @@ export function Footer() {
       <div style={{ borderTop: "2px solid var(--rule-double)" }} />
       <div style={{ borderTop: "1px solid var(--rule)" }} />
 
-      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "2.25rem 1.5rem 1.5rem" }}>
+      <div style={{ padding: "2.25rem 1.5rem 1.5rem" }}>
         <div
           style={{
             display: "flex",
@@ -54,7 +54,7 @@ export function Footer() {
           <div style={{ flex: "1 1 300px", minWidth: 0 }}>
             <Link
               href="/"
-              className="gazette-logo-text"
+              className="gazette-logo-text flex items-center gap-2.5"
               style={{
                 fontFamily:
                   "'Engravers Old English', 'Old English Text MT', var(--font-old-english), serif",
@@ -64,8 +64,11 @@ export function Footer() {
                 fontWeight: 700,
                 textDecoration: "none",
                 whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
               }}
             >
+              <ECellLogo className="w-8 h-8 object-contain" />
               E-Cell Gazette
             </Link>
             <p
@@ -91,7 +94,7 @@ export function Footer() {
                 key={href}
                 href={href}
                 style={linkStyle}
-                className="hover:text-[#376ff4] transition-colors"
+                className="text-[var(--ink-80)] hover:text-[#376ff4] transition-colors"
               >
                 {label}
               </Link>

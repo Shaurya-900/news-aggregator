@@ -24,6 +24,7 @@ function formatDate(iso: string): string {
 export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isPausedManual, setIsPausedManual] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -33,6 +34,7 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
 
   // Slice to exactly 5 articles to prevent mismatch
   const displayArticles = articles.slice(0, 5);
+  const isPaused = paused || isPausedManual;
 
   const onTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(null);
@@ -58,14 +60,14 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
   };
 
   useEffect(() => {
-    if (displayArticles.length <= 1 || paused) return;
+    if (displayArticles.length <= 1 || isPaused) return;
     intervalRef.current = setInterval(() => {
       setCurrent((prev) => (prev + 1) % displayArticles.length);
     }, 5000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [displayArticles.length, paused]);
+  }, [displayArticles.length, isPaused]);
 
   // Filtering (search/category) can shrink the list below the stored index —
   // e.g. rotation is on slide 6 and a search leaves 2 articles. Reset so we
@@ -114,6 +116,8 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
           count={displayArticles.length}
           current={current}
           onSelect={setCurrent}
+          isPaused={isPausedManual}
+          onTogglePause={() => setIsPausedManual(!isPausedManual)}
         />
       </div>
 
