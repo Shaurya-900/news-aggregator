@@ -45,6 +45,7 @@ export function DidYouKnowStrip() {
   const [facts, setFacts] = useState<string[]>([]);
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isPausedManual, setIsPausedManual] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
@@ -63,17 +64,18 @@ export function DidYouKnowStrip() {
   }, []);
 
   const displayFacts = facts.slice(0, 5);
+  const isPaused = paused || isPausedManual;
 
   // 3-second auto-advance matching the structural logic of FeaturedTextPanel
   useEffect(() => {
-    if (displayFacts.length <= 1 || paused) return;
+    if (displayFacts.length <= 1 || isPaused) return;
     intervalRef.current = setInterval(() => {
       setCurrent((prev) => (prev + 1) % displayFacts.length);
     }, 3000); // 3 seconds
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [displayFacts.length, paused]);
+  }, [displayFacts.length, isPaused]);
 
   // Handle out of bounds if facts array changes
   useEffect(() => {
@@ -147,6 +149,8 @@ export function DidYouKnowStrip() {
           count={displayFacts.length}
           current={current}
           onSelect={setCurrent}
+          isPaused={isPausedManual}
+          onTogglePause={() => setIsPausedManual(!isPausedManual)}
         />
       </div>
 

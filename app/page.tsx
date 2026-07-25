@@ -5,6 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import { GlassHeader } from "@/components/GlassHeader";
 import { FeedLayout } from "@/components/FeedLayout";
 import { Footer } from "@/components/Footer";
+import { useLoading } from "@/components/LoadingProvider";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { type Article, type Category } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export default function Home() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [active, setActive] = useState<string>("All");
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
+  const { isLoading: loading, setIsLoading: setLoading } = useLoading();
 
   useEffect(() => {
     let cancelled = false;

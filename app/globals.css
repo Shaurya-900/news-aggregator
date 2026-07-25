@@ -157,6 +157,56 @@ a:hover {
   border-radius: 0 !important;
 }
 
+/* Ensure sharp edges on LinkedIn modal card */
+.linkedin-modal-panel {
+  border-radius: 0 !important;
+}
+
+/* Centering E-Cell Gazette title on mobile viewports (< 640px where search box is collapsed to icon) */
+@media (max-width: 639px) {
+  .masthead-title-zone {
+    left: 56px !important;
+    right: 56px !important;
+  }
+}
+
+/* Floating E-Cell on LinkedIn button */
+a.floating-linkedin-btn,
+button.floating-linkedin-btn {
+  position: fixed;
+  bottom: 2rem;
+  right: 0;
+  z-index: 99999 !important; /* Make sure it stays above other overlays/Clerk badges */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem 0.6rem 1.15rem; /* slightly more padding on left */
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--rule-strong);
+  border-right: none; /* flush against edge */
+  border-radius: 8px 0 0 8px !important; /* side tab rounded corner */
+  box-shadow: -4px 4px 14px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transform: translateX(0);
+}
+
+a.floating-linkedin-btn:hover,
+button.floating-linkedin-btn:hover {
+  background-color: #376ff4;
+  border-color: #376ff4;
+  color: #ffffff;
+  transform: translateX(-6px); /* slides out from right edge */
+  box-shadow: -6px 6px 18px rgba(55, 111, 244, 0.35);
+}
+
 /* Remove text stroke border on Gazette in dark mode */
 .dark .gazette-logo-text {
   -webkit-text-stroke: 0px transparent !important;
@@ -498,3 +548,10 @@ a:hover {
     animation: none;
   }
 }
+
+/* Constrain the Elfsight LinkedIn widget to prevent layout breaking */
+.elfsight-app-23133496-11ee-435f-a294-2f89971367ce {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
