@@ -5,6 +5,7 @@ import { NewsCard } from "./NewsCard";
 import { TextNewsCard } from "./TextNewsCard";
 import { FeaturedTextPanel } from "./FeaturedTextPanel";
 import { DidYouKnowStrip } from "./DidYouKnow";
+import { LatestLinkedInPost } from "./LatestLinkedInPost";
 import type { Article } from "@/lib/types";
 import { isActiveHighlight } from "@/lib/highlight";
 
@@ -135,6 +136,10 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
             zIndex: 10,
           }}
         >
+          <div style={{ "--linkedin-fade-color": "var(--paper-deep)", marginBottom: "0.85rem" } as React.CSSProperties}>
+            <LatestLinkedInPost src="https://www.linkedin.com/embed/feed/update/urn:li:share:7484633100506001408" />
+          </div>
+
           <span style={SECTION_LABEL}>More Stories</span>
           <AnimatePresence mode="popLayout">
             {withoutImage.map((article, index) => (
