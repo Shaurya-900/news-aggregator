@@ -16,6 +16,15 @@ const nextConfig = {
   //   remotePatterns: [{ protocol: "https", hostname: "**" }],
   // },
 
+  // The Open Graph card images read their font files and the logo off disk at
+  // render time (see lib/og.tsx). Next's dependency tracing only follows
+  // `import`s, so these binaries would be left out of the deployed function
+  // bundle — the images would 500 in production while working fine locally.
+  outputFileTracingIncludes: {
+    "/opengraph-image": ["./assets/**", "./public/ecell-logo.png"],
+    "/story/[slug]/opengraph-image": ["./assets/**", "./public/ecell-logo.png"],
+  },
+
   async headers() {
     return [
       {
