@@ -159,6 +159,33 @@ export async function ensureSchema(): Promise<void> {
     await turso.execute("ALTER TABLE feedback ADD COLUMN rating INTEGER");
   }
 
+  // ── Curated LinkedIn feed ─────────────────────────────────────────────────
+  // The posts shown in the "E-Cell on LinkedIn" modal and sidebar card.
+  //
+  // Why a curated list rather than a scrape: LinkedIn answers HTTP 999 to any
+  // unauthenticated request for a profile or company page (verified against
+  // /in/, /recent-activity/, /school/ and /company/), and it blocks on IP and
+  // TLS fingerprint, so a Vercel function has no chance. Their *embed*
+  // endpoint, by contrast, serves a known post's full content happily. So we
+  // store the URNs an admin curates and hydrate each one through the embed
+  // endpoint at read time — see lib/linkedin-embed.ts.
+  //
+  // `urn` is the canonical id and the dedupe key. `position` lets an admin pin
+  // ordering; ties fall back to newest-added.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS linkedin_posts (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        urn        TEXT NOT NULL UNIQUE,
+        note       TEXT,
+        position   INTEGER NOT NULL DEFAULT 0,
+        added_by   TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+  );
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_linkedin_order ON linkedin_posts (position ASC, created_at DESC)",
+  );
+
   // Ensure the upsert target and the ordering index exist. The unique index is
   // best-effort — it only fails if the table already holds duplicate URLs.
   try {
@@ -581,4 +608,73 @@ export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
       created_at: String(r.created_at ?? ""),
     })),
   };
+}
+
+// ── Curated LinkedIn feed ───────────────────────────────────────────────────
+
+export interface LinkedInFeedEntry {
+  id: number;
+  urn: string;
+  note: string | null;
+  position: number;
+  created_at: string;
+}
+
+/** The curated LinkedIn posts, in display order. */
+export async function getLinkedInFeedEntries(
+  limit = 25,
+): Promise<LinkedInFeedEntry[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `SELECT id, urn, note, position, created_at
+            FROM linkedin_posts
+           ORDER BY position ASC, created_at DESC
+           LIMIT ?`,
+    args: [limit],
+  });
+
+  return rows.map((r) => ({
+    id: Number(r.id),
+    urn: String(r.urn),
+    note: r.note == null ? null : String(r.note),
+    position: Number(r.position ?? 0),
+    created_at: String(r.created_at ?? ""),
+  }));
+}
+
+/**
+ * Add a curated post. Returns null when the URN is already in the feed, which
+ * the route surfaces as a 409 (same contract as adminCreatePost).
+ */
+export async function addLinkedInFeedEntry(input: {
+  urn: string;
+  note?: string | null;
+  position?: number;
+  addedBy?: string | null;
+}): Promise<number | null> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `INSERT INTO linkedin_posts (urn, note, position, added_by)
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT(urn) DO NOTHING
+          RETURNING id`,
+    args: [
+      input.urn,
+      input.note ?? null,
+      input.position ?? 0,
+      input.addedBy ?? null,
+    ],
+  });
+
+  return rows.length ? Number(rows[0].id) : null;
+}
+
+/** Remove a curated post. Returns false when the id wasn't in the feed. */
+export async function deleteLinkedInFeedEntry(id: number): Promise<boolean> {
+  await ensureSchemaOnce();
+  const result = await getTurso().execute({
+    sql: "DELETE FROM linkedin_posts WHERE id = ?",
+    args: [id],
+  });
+  return (result.rowsAffected ?? 0) > 0;
 }

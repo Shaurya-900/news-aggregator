@@ -1,13 +1,23 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ExternalLink } from "lucide-react";
+import {
+  LinkedInPostCard,
+  LinkedInPostSkeleton,
+  META_TEXT,
+} from "./LinkedInPostCard";
+import { ECELL_LINKEDIN_URLS } from "@/lib/linkedin";
+import type { LinkedInEmbedPost } from "@/lib/linkedin-embed";
 
-interface LatestLinkedInPostProps {
-  src: string;
-  collapsedHeight?: number;
-}
+/**
+ * "Latest from E-Cell" — the newest post from the curated LinkedIn feed.
+ *
+ * Replaced an <iframe> of LinkedIn's embed page that was pinned to one
+ * hardcoded post and cropped at a magic 350px. It now reads the same curated
+ * feed the modal uses (`/api/linkedin-feed`, admin-managed), so publishing a
+ * new post to the sidebar is a paste in the Editor's Desk, not a code change.
+ */
 
 const SECTION_LABEL: React.CSSProperties = {
   fontFamily: "var(--font-label)",
@@ -22,160 +32,66 @@ const SECTION_LABEL: React.CSSProperties = {
   display: "block",
 };
 
-export function LatestLinkedInPost({
-  src,
-  collapsedHeight = 350, // Default to 350px in the unscaled 504px space to crop higher up, right after the image
-}: LatestLinkedInPostProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-
-  // Normalize URNs to a full embed URL if needed
-  let embedUrl = src;
-  if (src.startsWith("urn:")) {
-    embedUrl = `https://www.linkedin.com/embed/feed/update/${src}`;
-  }
+export function LatestLinkedInPost() {
+  const [post, setPost] = useState<LinkedInEmbedPost | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    const controller = new AbortController();
 
-    const handleResize = () => {
-      if (containerRef.current) {
-        const containerWidth = containerRef.current.clientWidth;
-        // LinkedIn iframe's standard design width is 504px
-        if (containerWidth < 504 && containerWidth > 0) {
-          setScale(containerWidth / 504);
-        } else {
-          setScale(1);
+    async function load() {
+      try {
+        const res = await fetch("/api/linkedin-feed", {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        const data = await res.json();
+        const first = data.posts?.[0] as LinkedInEmbedPost | undefined;
+        if (first) setPost(first);
+        else setFailed(true);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load LinkedIn post:", error);
+          setFailed(true);
         }
       }
-    };
+    }
 
-    // Run initial scaling calculation
-    handleResize();
-
-    // Use ResizeObserver to detect layout updates/resizes on the sidebar container
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(containerRef.current);
-
-    return () => {
-      resizeObserver.disconnect();
-    };
+    load();
+    return () => controller.abort();
   }, []);
-
-  const originalHeight = 1824;
-  const scaledHeight = originalHeight * scale;
-
-  // NOTE/LIMITATION: Since we cannot access the internal DOM of the cross-origin
-  // LinkedIn iframe, we crop by scaling the fixed unscaled pixel height.
-  // Different LinkedIn posts have different layouts (title length, image aspect
-  // ratio, presence of media), so this height (350px) is optimized for this
-  // specific post. Future post updates may require adjusting the collapsedHeight prop.
-  const scaledCollapsedHeight = collapsedHeight * scale;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
-      <span style={SECTION_LABEL} className="px-4 sm:px-0">Latest from E-Cell</span>
+      <span style={SECTION_LABEL} className="px-4 sm:px-0">
+        Latest from E-Cell
+      </span>
 
-      <motion.div
-        ref={containerRef}
-        style={{
-          width: "100%",
-          position: "relative",
-          overflow: "hidden",
-          backgroundColor: "var(--paper-deep)",
-        }}
-        animate={{
-          height: isExpanded ? scaledHeight : scaledCollapsedHeight,
-        }}
-        transition={{
-          duration: 0.5,
-          ease: [0.16, 1, 0.3, 1], // Custom premium ease-out
-        }}
-      >
-        <div
+      {!post && !failed && <LinkedInPostSkeleton />}
+
+      {failed && (
+        <a
+          href={ECELL_LINKEDIN_URLS[0]}
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
-            width: "504px",
-            height: `${originalHeight}px`,
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-            position: "absolute",
-            top: 0,
-            left: 0,
+            ...META_TEXT,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            padding: "0.9rem",
+            backgroundColor: "var(--paper)",
+            border: "1px solid var(--rule-soft)",
+            textTransform: "uppercase",
+            fontWeight: 600,
           }}
         >
-          <iframe
-            src={embedUrl}
-            height={originalHeight}
-            width="504"
-            frameBorder="0"
-            allowFullScreen
-            title="Embedded post"
-            style={{
-              border: "none",
-              width: "504px",
-              height: `${originalHeight}px`,
-            }}
-          />
-        </div>
+          Posts unavailable — view on LinkedIn
+          <ExternalLink style={{ width: 12, height: 12 }} />
+        </a>
+      )}
 
-        {/* Gradient Mask Overlay when collapsed */}
-        <AnimatePresence>
-          {!isExpanded && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              style={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: "40px", // Shrunk from 100px to 40px for a tighter, shorter fade near the very bottom
-                background: "linear-gradient(to bottom, transparent, var(--linkedin-fade-color, var(--paper-deep)))",
-                pointerEvents: "none",
-                zIndex: 2,
-              }}
-            />
-          )}
-        </AnimatePresence>
-      </motion.div>
-
-      <button
-        onClick={() => setIsExpanded(!isExpanded)}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "4px",
-          fontFamily: "var(--font-label)",
-          fontSize: "11px",
-          fontWeight: 600,
-          letterSpacing: "0.12em",
-          textTransform: "uppercase",
-          color: "var(--color-brand, #376ff4)",
-          cursor: "pointer",
-          background: "none",
-          border: "none",
-          padding: "0.5rem 0",
-          marginTop: "0.5rem",
-          alignSelf: "flex-start",
-          outline: "none",
-        }}
-        className="hover:text-[var(--color-brand-dark, #162e93)] transition-colors group px-4 sm:px-0"
-      >
-        {isExpanded ? (
-          <>
-            Show less
-            <ChevronUp className="w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-y-[2px]" />
-          </>
-        ) : (
-          <>
-            Read more
-            <ChevronDown className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-y-[2px]" />
-          </>
-        )}
-      </button>
+      {post && <LinkedInPostCard post={post} />}
     </div>
   );
 }

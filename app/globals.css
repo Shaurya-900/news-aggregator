@@ -548,10 +548,4 @@ button.floating-linkedin-btn:hover {
     animation: none;
   }
 }
-
-/* Constrain the Elfsight LinkedIn widget to prevent layout breaking */
-.elfsight-app-23133496-11ee-435f-a294-2f89971367ce {
-  max-width: 100%;
-  margin: 0 auto;
-}
 

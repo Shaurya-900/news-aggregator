@@ -2,50 +2,62 @@
 
 import { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
-import Script from "next/script";
+import { ExternalLink, X } from "lucide-react";
 import { ECellLogo } from "./ECellLogo";
 import { useLoading } from "./LoadingProvider";
+import { LinkedInPostCard, LinkedInPostSkeleton } from "./LinkedInPostCard";
+import { ECELL_LINKEDIN_URLS } from "@/lib/linkedin";
+import type { LinkedInEmbedPost } from "@/lib/linkedin-embed";
 
-function SkeletonCard() {
-  return (
-    <div className="bg-[var(--paper)] border border-[var(--rule-soft)] p-4 flex flex-col gap-4 animate-pulse">
-      {/* Header (Avatar + Name) */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-[var(--ink-40)] opacity-20" />
-        <div className="flex flex-col gap-2">
-          <div className="w-32 h-3 bg-[var(--ink-40)] opacity-20" />
-          <div className="w-20 h-2.5 bg-[var(--ink-40)] opacity-20" />
-        </div>
-      </div>
-      {/* Body text lines */}
-      <div className="flex flex-col gap-2">
-        <div className="w-full h-2.5 bg-[var(--ink-40)] opacity-20" />
-        <div className="w-5/6 h-2.5 bg-[var(--ink-40)] opacity-20" />
-      </div>
-      {/* Image block */}
-      <div className="w-full h-44 bg-[var(--ink-40)] opacity-20" />
-    </div>
-  );
-}
-
+/**
+ * "E-Cell on LinkedIn" — the floating button and its feed modal.
+ *
+ * This used to render Elfsight's paid widget (a <Script> from
+ * elfsightcdn.com/platform.js plus an app-id div, watched by a MutationObserver
+ * because we had no idea when their iframe would finish). All of that is gone:
+ * the feed is now our own DOM, fed by `/api/linkedin-feed`, which hydrates
+ * admin-curated post URNs through LinkedIn's public embed endpoint.
+ *
+ * Why curated rather than scraped: LinkedIn returns HTTP 999 to any
+ * unauthenticated request for a profile or company page and blocks on IP and
+ * TLS fingerprint, so no free server-side scrape is possible — that discovery
+ * step is precisely what Elfsight was charging for. Admins add posts from the
+ * Editor's Desk instead.
+ */
 export function FloatingLinkedInButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [isOffscreen, setIsOffscreen] = useState(true);
-  const [isFeedLoading, setIsFeedLoading] = useState(true);
-  const [shouldRenderElfsight, setShouldRenderElfsight] = useState(false);
+  const [posts, setPosts] = useState<LinkedInEmbedPost[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const { isLoading } = useLoading();
 
   const modalRef = useRef<HTMLDivElement>(null);
-  const elfsightRef = useRef<HTMLDivElement>(null);
 
-  // Preload: delay mounting Elfsight script and div by 1.5 seconds to protect initial page paint
+  // Fetch on first open, then keep the result. Nothing LinkedIn-related is
+  // requested for visitors who never open the modal.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShouldRenderElfsight(true);
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!isOpen || posts || failed) return;
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await fetch("/api/linkedin-feed", {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        const data = await res.json();
+        setPosts((data.posts ?? []) as LinkedInEmbedPost[]);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load LinkedIn feed:", error);
+          setFailed(true);
+        }
+      }
+    }
+
+    load();
+    return () => controller.abort();
+  }, [isOpen, posts, failed]);
 
   // Control off-screen overlay layout coordinates dynamically to sync with close animation
   useEffect(() => {
@@ -119,50 +131,8 @@ export function FloatingLinkedInButton() {
     };
   }, [isOpen]);
 
-  // MutationObserver to toggle loader state
-  useEffect(() => {
-    if (!isOpen || !shouldRenderElfsight) return;
-
-    // Check if the feed has already preloaded in the background
-    if (elfsightRef.current && elfsightRef.current.children.length > 0) {
-      setIsFeedLoading(false);
-      return;
-    }
-
-    // Otherwise, show the custom loader and observe changes
-    setIsFeedLoading(true);
-
-    const observer = new MutationObserver(() => {
-      if (elfsightRef.current && elfsightRef.current.children.length > 0) {
-        setIsFeedLoading(false);
-        observer.disconnect();
-      }
-    });
-
-    if (elfsightRef.current) {
-      observer.observe(elfsightRef.current, { childList: true, subtree: true });
-    }
-
-    const timer = setTimeout(() => {
-      setIsFeedLoading(false);
-      observer.disconnect();
-    }, 4000); // 4 seconds fallback
-
-    return () => {
-      observer.disconnect();
-      clearTimeout(timer);
-    };
-  }, [isOpen, shouldRenderElfsight]);
-
   return (
     <>
-      {shouldRenderElfsight && (
-        <Script
-          src="https://elfsightcdn.com/platform.js"
-          strategy="lazyOnload"
-        />
-      )}
-
       {/* Floating button trigger (Gated by site loading completion) */}
       <AnimatePresence>
         {!isLoading && (
@@ -212,7 +182,7 @@ export function FloatingLinkedInButton() {
           }}
         >
           {/* Header */}
-          <div 
+          <div
             className="flex items-center justify-between px-6 pb-4 border-b border-[var(--rule-soft)] bg-[var(--paper)]"
             style={{ paddingTop: "calc(1rem + env(safe-area-inset-top, 0px))" }}
           >
@@ -229,58 +199,67 @@ export function FloatingLinkedInButton() {
             </button>
           </div>
 
-          {/* Body */}
-          <div className="flex-1 overflow-y-auto p-6 bg-[var(--paper-deep)] relative">
-            <AnimatePresence mode="wait">
-              {isFeedLoading && (
-                <motion.div
-                  key="loader"
-                  initial={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-full flex flex-col gap-4"
-                >
-                  <div className="flex flex-col items-center justify-center py-4 text-center">
+          {/* Body — a single column of native post cards */}
+          <div className="flex-1 overflow-y-auto p-6 bg-[var(--paper-deep)]">
+            <div className="mx-auto w-full max-w-[560px] flex flex-col gap-4">
+              {!posts && !failed && (
+                <>
+                  <div className="flex flex-col items-center justify-center py-2 text-center">
                     <span className="font-sans text-[11px] font-semibold tracking-wider uppercase text-[var(--ink-60)] animate-pulse">
-                      Loading E-Cell's latest posts…
+                      Loading E-Cell&rsquo;s latest posts…
                     </span>
                   </div>
-                  <SkeletonCard />
-                  <SkeletonCard />
-                </motion.div>
+                  <LinkedInPostSkeleton />
+                  <LinkedInPostSkeleton />
+                </>
               )}
-            </AnimatePresence>
 
-            {/* Elfsight Container (always mounted when shouldRenderElfsight is true, hidden offscreen when loading) */}
-            {shouldRenderElfsight && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: isFeedLoading ? 0 : 1 }}
-                transition={{ duration: 0.3 }}
-                style={
-                  isFeedLoading
-                    ? {
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: 0,
-                        opacity: 0,
-                        overflow: "hidden",
-                        pointerEvents: "none",
-                      }
-                    : {
-                        opacity: 1,
-                      }
-                }
-              >
-                <div
-                  ref={elfsightRef}
-                  className="elfsight-app-23133496-11ee-435f-a294-2f89971367ce"
-                  data-elfsight-app-lazy
+              {posts?.map((post) => (
+                <LinkedInPostCard
+                  key={post.urn}
+                  post={post}
+                  collapsedLines={8}
+                  maxImageHeight={420}
                 />
-              </motion.div>
-            )}
+              ))}
+
+              {(failed || (posts && posts.length === 0)) && (
+                <div
+                  style={{
+                    backgroundColor: "var(--paper)",
+                    border: "1px solid var(--rule-soft)",
+                    padding: "1.5rem",
+                    textAlign: "center",
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: "var(--font-body)",
+                      fontSize: "13px",
+                      color: "var(--ink-60)",
+                      fontStyle: "italic",
+                      margin: 0,
+                    }}
+                  >
+                    {failed
+                      ? "Couldn't load the feed right now."
+                      : "No posts have been added to the feed yet."}
+                  </p>
+                </div>
+              )}
+
+              {/* Always offer the real profile — the curated feed is a
+                  selection, not everything E-Cell has posted. */}
+              <a
+                href={ECELL_LINKEDIN_URLS[0]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="self-center inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold tracking-wider uppercase text-[#376ff4] py-2"
+              >
+                See everything on LinkedIn
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         </motion.div>
       </motion.div>
