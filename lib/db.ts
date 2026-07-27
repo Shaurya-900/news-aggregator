@@ -201,6 +201,32 @@ export async function ensureSchema(): Promise<void> {
   await turso.execute(
     "CREATE INDEX IF NOT EXISTS idx_articles_published ON articles (published_date DESC)",
   );
+
+  // Indexes matching how the app actually queries this table. `articles` only
+  // grows (the RSS cron adds hundreds of rows a day and nothing prunes), and
+  // every read below was previously answered by a full table scan plus a sort.
+  //
+  // Composite column order is "filter first, then sort": SQLite can only use
+  // the index for ORDER BY if the equality-filtered columns precede the sort
+  // column, so (status, published_date DESC) serves the feed query end to end
+  // — seek to the APPROVED range, then walk it already in date order, with no
+  // temp B-tree for the sort.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_status_published
+       ON articles (status, published_date DESC)`,
+  );
+  // getArticles() with sourceTypes/excludeSourceTypes (the blog page, the
+  // pending-submissions queue) filters on both columns.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_source_status
+       ON articles (source_type, status)`,
+  );
+  // getAllArticles() — the admin master list — orders by created_at, not
+  // published_date, so it gets no help from the indexes above.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_created
+       ON articles (created_at DESC)`,
+  );
 }
 
 export interface ArticleInput {
