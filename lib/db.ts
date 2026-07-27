@@ -186,6 +186,30 @@ export async function ensureSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_linkedin_order ON linkedin_posts (position ASC, created_at DESC)",
   );
 
+  // ── Ingest run log ────────────────────────────────────────────────────────
+  // One row per cron ingest. ingestFeeds() has always returned a per-feed
+  // error report and the route has always thrown it away into an HTTP response
+  // nobody reads — so a feed could 403 for weeks with no visible symptom
+  // beyond the feed quietly going stale. Persisting it makes that observable
+  // from the admin dashboard.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS ingest_runs (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        source           TEXT NOT NULL,
+        ok               INTEGER NOT NULL,
+        feeds_processed  INTEGER NOT NULL DEFAULT 0,
+        items_seen       INTEGER NOT NULL DEFAULT 0,
+        inserted         INTEGER NOT NULL DEFAULT 0,
+        skipped_existing INTEGER NOT NULL DEFAULT 0,
+        errors           TEXT,
+        duration_ms      INTEGER NOT NULL DEFAULT 0,
+        created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+  );
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_ingest_runs_time ON ingest_runs (created_at DESC)",
+  );
+
   // Ensure the upsert target and the ordering index exist. The unique index is
   // best-effort — it only fails if the table already holds duplicate URLs.
   try {
@@ -703,4 +727,98 @@ export async function deleteLinkedInFeedEntry(id: number): Promise<boolean> {
     args: [id],
   });
   return (result.rowsAffected ?? 0) > 0;
+}
+
+// ── Ingest run log ──────────────────────────────────────────────────────────
+
+export interface IngestRunInput {
+  /** Which pipeline ran — "rss" or "linkedin". */
+  source: string;
+  ok: boolean;
+  feedsProcessed?: number;
+  itemsSeen?: number;
+  inserted?: number;
+  skippedExisting?: number;
+  errors?: { feed: string; message: string }[];
+  durationMs?: number;
+}
+
+export interface IngestRun extends Required<Omit<IngestRunInput, "errors">> {
+  id: number;
+  errors: { feed: string; message: string }[];
+  created_at: string;
+}
+
+/**
+ * Record the outcome of one cron ingest.
+ *
+ * Deliberately never throws: a failure to write the *log* must not turn a
+ * successful ingest into a 500, and must not mask the real error when the
+ * ingest itself failed.
+ */
+export async function recordIngestRun(input: IngestRunInput): Promise<void> {
+  try {
+    await ensureSchemaOnce();
+    const turso = getTurso();
+    await turso.execute({
+      sql: `INSERT INTO ingest_runs
+              (source, ok, feeds_processed, items_seen, inserted,
+               skipped_existing, errors, duration_ms)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        input.source,
+        input.ok ? 1 : 0,
+        input.feedsProcessed ?? 0,
+        input.itemsSeen ?? 0,
+        input.inserted ?? 0,
+        input.skippedExisting ?? 0,
+        input.errors?.length ? JSON.stringify(input.errors) : null,
+        input.durationMs ?? 0,
+      ],
+    });
+
+    // Keep the log bounded. This table gets a row every few hours forever, and
+    // nothing else would ever clean it up.
+    await turso.execute(
+      "DELETE FROM ingest_runs WHERE created_at < datetime('now', '-30 days')",
+    );
+  } catch (error) {
+    console.error("Could not record ingest run:", error);
+  }
+}
+
+/** Most recent ingest runs, newest first — powers the admin health panel. */
+export async function getRecentIngestRuns(limit = 8): Promise<IngestRun[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `SELECT id, source, ok, feeds_processed, items_seen, inserted,
+                 skipped_existing, errors, duration_ms, created_at
+            FROM ingest_runs
+        ORDER BY created_at DESC
+           LIMIT ?`,
+    args: [limit],
+  });
+
+  return rows.map((r) => {
+    let errors: { feed: string; message: string }[] = [];
+    if (r.errors) {
+      try {
+        errors = JSON.parse(String(r.errors));
+      } catch {
+        errors = [];
+      }
+    }
+    return {
+      id: Number(r.id),
+      source: String(r.source ?? ""),
+      ok: Number(r.ok) === 1,
+      feedsProcessed: Number(r.feeds_processed ?? 0),
+      itemsSeen: Number(r.items_seen ?? 0),
+      inserted: Number(r.inserted ?? 0),
+      skippedExisting: Number(r.skipped_existing ?? 0),
+      errors,
+      durationMs: Number(r.duration_ms ?? 0),
+      created_at: String(r.created_at ?? ""),
+    };
+  });
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  Activity,
   Inbox,
   MessageSquareText,
   Newspaper,
@@ -12,15 +13,16 @@ import {
   X,
 } from "lucide-react";
 import { CATEGORIES, type Article } from "@/lib/types";
-import type { FeedbackAnalytics, LinkedInFeedEntry } from "@/lib/db";
+import type { FeedbackAnalytics, IngestRun, LinkedInFeedEntry } from "@/lib/db";
 
 /**
- * Step 2 — the full E-Cell admin dashboard. Five stacked sections:
+ * Step 2 — the full E-Cell admin dashboard. Six stacked sections:
  *   1. Add Post      — manually publish a post (optionally as a highlight)
  *   2. Feedback      — average slider score + all text comments
- *   3. LinkedIn Feed — curate the posts the native LinkedIn widget renders
- *   4. Approvals     — pending user submissions, approve/reject
- *   5. All Posts     — master list with soft-delete
+ *   3. Feed Health   — when the ingest last ran, and which feeds are failing
+ *   4. LinkedIn Feed — curate the posts the native LinkedIn widget renders
+ *   5. Approvals     — pending user submissions, approve/reject
+ *   6. All Posts     — master list with soft-delete
  * Every action calls an admin-only API that re-checks the role server-side.
  */
 
@@ -42,17 +44,40 @@ const stagger = (i: number): React.CSSProperties => ({
   animationDelay: `${i * 0.09}s`,
 });
 
+/**
+ * "3h ago" style stamp for the ingest log. SQLite writes `created_at` as
+ * "YYYY-MM-DD HH:MM:SS" in UTC with no timezone marker, which browsers would
+ * otherwise read as local time — hence the explicit "Z".
+ */
+function relativeTime(sqliteUtc: string): string {
+  const ms = Date.parse(`${sqliteUtc.replace(" ", "T")}Z`);
+  if (Number.isNaN(ms)) return "—";
+
+  const minutes = Math.round((Date.now() - ms) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
+}
+
 export function AdminDashboard({
   initialPending,
   initialPosts,
   initialFeedback,
   initialLinkedIn,
+  initialIngestRuns,
 }: {
   initialPending: Article[];
   initialPosts: Article[];
   initialFeedback: FeedbackAnalytics;
   initialLinkedIn: LinkedInFeedEntry[];
+  initialIngestRuns: IngestRun[];
 }) {
+  // The RSS sweep is what the freshness panel is really about; a LinkedIn-only
+  // run shouldn't mask a stale or failing feed.
+  const lastRun =
+    initialIngestRuns.find((r) => r.source === "rss") ?? initialIngestRuns[0] ?? null;
   const [pending, setPending] = useState(initialPending);
   const [posts, setPosts] = useState(initialPosts);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -363,8 +388,87 @@ export function AdminDashboard({
         )}
       </section>
 
-      {/* ── 3. Curated LinkedIn feed ────────────────────────────────── */}
+      {/* ── 3. Feed health ──────────────────────────────────────────── */}
       <section className="admin-panel" style={stagger(2)}>
+        <div className="admin-panel__head">
+          <div className="admin-panel__titlerow">
+            <span className="admin-icon"><Activity size={15} strokeWidth={2} /></span>
+            <h2 className="admin-panel__title">Feed Health</h2>
+            {lastRun && (
+              <span
+                className="admin-badge"
+                style={{
+                  marginLeft: "auto",
+                  background: lastRun.ok ? "#1e7e34" : "#c0392b",
+                  color: "#fff",
+                }}
+              >
+                {lastRun.ok ? "Healthy" : "Errors"}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {!lastRun ? (
+          <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--ink-60)", fontStyle: "italic" }}>
+            No ingest has been recorded yet. The scheduled refresh writes here
+            every few hours.
+          </p>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: "2.5rem", alignItems: "flex-end", marginBottom: "1.25rem", flexWrap: "wrap" }}>
+              <div>
+                <div className="admin-stat__num" style={{ color: "#376ff4" }}>{relativeTime(lastRun.created_at)}</div>
+                <span className="admin-stat__accent" />
+                <div style={{ ...label, marginTop: "0.5rem" }}>Last refresh</div>
+              </div>
+              <div>
+                <div className="admin-stat__num">{lastRun.inserted}</div>
+                <span className="admin-stat__accent" style={{ background: "var(--rule-strong)" }} />
+                <div style={{ ...label, marginTop: "0.5rem" }}>New stories</div>
+              </div>
+              <div>
+                <div className="admin-stat__num">
+                  {lastRun.feedsProcessed - lastRun.errors.length}
+                  <span style={{ fontSize: "1rem", color: "var(--ink-60)", fontWeight: 600 }}> / {lastRun.feedsProcessed}</span>
+                </div>
+                <span className="admin-stat__accent" style={{ background: lastRun.errors.length ? "#c0392b" : "var(--rule-strong)" }} />
+                <div style={{ ...label, marginTop: "0.5rem" }}>Feeds OK</div>
+              </div>
+            </div>
+
+            {lastRun.errors.length > 0 && (
+              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 1rem", display: "flex", flexDirection: "column", gap: "0.45rem" }}>
+                {lastRun.errors.map((e, i) => (
+                  <li key={i} style={{ fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-80)", borderLeft: "2px solid #c0392b", paddingLeft: "0.6rem" }}>
+                    <span style={{ wordBreak: "break-all" }}>{e.feed}</span>
+                    <span style={{ color: "var(--ink-60)" }}> — {e.message}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div style={label}>Recent runs</div>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+              {initialIngestRuns.map((run) => (
+                <li key={run.id} style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontFamily: "var(--font-body)", fontSize: "12px", color: "var(--ink-80)" }}>
+                  <span style={{ flexShrink: 0, width: "8px", height: "8px", background: run.ok ? "#1e7e34" : "#c0392b" }} />
+                  <span style={{ minWidth: "62px", fontFamily: "var(--font-label)", textTransform: "uppercase", fontSize: "10px", letterSpacing: "0.08em", color: "var(--ink-60)" }}>
+                    {run.source}
+                  </span>
+                  <span style={{ color: "var(--ink-60)" }}>{relativeTime(run.created_at)}</span>
+                  <span style={{ marginLeft: "auto" }}>
+                    +{run.inserted} new · {(run.durationMs / 1000).toFixed(1)}s
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      {/* ── 4. Curated LinkedIn feed ────────────────────────────────── */}
+      <section className="admin-panel" style={stagger(3)}>
         <div className="admin-panel__head">
           <div className="admin-panel__titlerow">
             <span className="admin-icon"><Share2 size={15} strokeWidth={2} /></span>
@@ -459,8 +563,8 @@ export function AdminDashboard({
         {/* Right column */}
         <div className="flex flex-col gap-3 flex-1 min-w-0">
 
-      {/* ── 4. Pending approvals ────────────────────────────────────── */}
-      <section className="admin-panel" style={stagger(3)}>
+      {/* ── 5. Pending approvals ────────────────────────────────────── */}
+      <section className="admin-panel" style={stagger(4)}>
         <div className="admin-panel__head">
           <div className="admin-panel__titlerow">
             <span className="admin-icon"><Inbox size={15} strokeWidth={2} /></span>
@@ -494,8 +598,8 @@ export function AdminDashboard({
         )}
       </section>
 
-      {/* ── 5. Master list ──────────────────────────────────────────── */}
-      <section className="admin-panel" style={stagger(4)}>
+      {/* ── 6. Master list ──────────────────────────────────────────── */}
+      <section className="admin-panel" style={stagger(5)}>
         {/* Title + search + filters live together in one sticky header so the
             whole control block stays put while the row list scrolls. */}
         <div className="admin-panel__head">
