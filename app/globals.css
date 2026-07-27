@@ -548,4 +548,41 @@ button.floating-linkedin-btn:hover {
     animation: none;
   }
 }
+
+/* ── Skeletons ──────────────────────────────────────────────────────────────
+   Placeholder blocks shown while the feed is still in flight. The highlight
+   sweeps across rather than pulsing, so it reads as "copy is being set" rather
+   than as something blinking for attention. Square corners and cobalt tints
+   keep it inside the gazette's vocabulary. */
+.gz-skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--rule-soft);
+}
+
+.gz-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(55, 111, 244, 0.18),
+    transparent
+  );
+  animation: gz-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes gz-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-skel::after {
+    animation: none;
+  }
+}
 
