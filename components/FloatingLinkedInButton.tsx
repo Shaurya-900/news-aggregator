@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ExternalLink, X } from "lucide-react";
 import { ECellLogo } from "./ECellLogo";
-import { useLoading } from "./LoadingProvider";
 import { LinkedInPostCard, LinkedInPostSkeleton } from "./LinkedInPostCard";
 import { ECELL_LINKEDIN_URLS } from "@/lib/linkedin";
 import type { LinkedInEmbedPost } from "@/lib/linkedin-embed";
@@ -29,7 +28,6 @@ export function FloatingLinkedInButton() {
   const [isOffscreen, setIsOffscreen] = useState(true);
   const [posts, setPosts] = useState<LinkedInEmbedPost[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const { isLoading } = useLoading();
 
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -133,24 +131,22 @@ export function FloatingLinkedInButton() {
 
   return (
     <>
-      {/* Floating button trigger (Gated by site loading completion) */}
-      <AnimatePresence>
-        {!isLoading && (
-          <motion.button
-            key="linkedin-btn"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            onClick={() => setIsOpen(true)}
-            className="floating-linkedin-btn"
-            aria-label="E-Cell on LinkedIn"
-          >
-            <ECellLogo className="w-5 h-5 object-contain" />
-            <span>E-Cell on LinkedIn</span>
-          </motion.button>
-        )}
-      </AnimatePresence>
+      {/* Floating button trigger. This used to be gated on a global "site is
+          loading" flag so it wouldn't float above the splash screen. The feed
+          is server-rendered now, so there's no client-side load to wait on —
+          and the splash, when it does appear, is a route-level fallback that
+          sits above this button's z-index. */}
+      <motion.button
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        onClick={() => setIsOpen(true)}
+        className="floating-linkedin-btn"
+        aria-label="E-Cell on LinkedIn"
+      >
+        <ECellLogo className="w-5 h-5 object-contain" />
+        <span>E-Cell on LinkedIn</span>
+      </motion.button>
 
       {/* Backdrop overlay (always mounted, positioned offscreen when offscreen) */}
       <motion.div

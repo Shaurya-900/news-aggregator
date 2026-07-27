@@ -7,7 +7,6 @@ import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
 import { SavedProvider } from "@/components/SavedProvider";
 import { BackToTop } from "@/components/BackToTop";
 import { FloatingLinkedInButton } from "@/components/FloatingLinkedInButton";
-import { LoadingProvider } from "@/components/LoadingProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -42,15 +41,13 @@ export default function RootLayout({
           <Script id="theme-init" strategy="beforeInteractive">
             {themeInitScript}
           </Script>
-          <LoadingProvider>
-            <SavedProvider>
-              {children}
-              <BackToTop />
-              <FloatingLinkedInButton />
-              <Analytics />
-              <SpeedInsights />
-            </SavedProvider>
-          </LoadingProvider>
+          <SavedProvider>
+            {children}
+            <BackToTop />
+            <FloatingLinkedInButton />
+            <Analytics />
+            <SpeedInsights />
+          </SavedProvider>
         </body>
       </html>
     </ClerkProvider>
