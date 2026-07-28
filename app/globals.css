@@ -585,4 +585,15 @@ button.floating-linkedin-btn:hover {
     animation: none;
   }
 }
+
+/* Inline spinner for in-flight buttons (e.g. saving For You topics). */
+.gz-spin {
+  animation: gz-rotate 0.9s linear infinite;
+}
+
+@keyframes gz-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
 

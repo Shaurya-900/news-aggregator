@@ -46,6 +46,10 @@ export interface Article {
   // True when the currently signed-in user has bookmarked this article. The API
   // sets this per-request; it is not a column on the articles table.
   saved?: boolean;
+  // How many readers in total have bookmarked this article — the engagement
+  // signal behind For You ranking. An aggregate over every user, deliberately
+  // NOT per-viewer, so it's safe to bake into the cached home page.
+  saveCount?: number;
 }
 
 export interface NewsResponse {

@@ -134,6 +134,25 @@ export async function ensureSchema(): Promise<void> {
   await turso.execute(
     "CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts (user_id, created_at DESC)",
   );
+  // The reverse direction: "how many people saved article X". Backs the
+  // engagement term in For You ranking, which counts saves per article across
+  // all users — the existing (user_id, ...) index can't answer that.
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_saved_article ON saved_posts (article_id)",
+  );
+
+  // ── For You: per-user topic interests ─────────────────────────────────────
+  // One row per (Clerk user, category) the reader has opted into. Clerk owns
+  // the profile, so as with saved_posts we store only the user id. The
+  // composite primary key makes "set my interests" idempotent.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS user_interests (
+        user_id    TEXT NOT NULL,
+        category   TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, category)
+      )`,
+  );
 
   // ── Feature 3: mandatory website feedback ─────────────────────────────────
   // Every user submission carries one required feedback message. article_id
@@ -313,6 +332,19 @@ export async function insertArticle(
 const ARTICLE_COLUMNS = `id, title, summary, source, url, published_date,
   category, categories, image_url, source_type, status, is_highlight, highlight_at`;
 
+/**
+ * How many readers have bookmarked each article — the engagement term in For
+ * You ranking (see lib/ranking.ts).
+ *
+ * It's an aggregate across all users, never "did *I* save this", so it stays
+ * safe to include in the statically cached home page. Backed by
+ * idx_saved_article. Written as a correlated subquery rather than a JOIN +
+ * GROUP BY so it composes with the existing WHERE/ORDER BY untouched; over the
+ * ~60 rows this query returns, the cost is negligible.
+ */
+const SAVE_COUNT_COLUMN = `(SELECT COUNT(*) FROM saved_posts sp
+     WHERE sp.article_id = articles.id) AS save_count`;
+
 export interface GetArticlesOptions {
   limit?: number;
   /** Only rows with this moderation status. Defaults to "APPROVED". */
@@ -359,7 +391,7 @@ export async function getArticles(
 
   try {
     const { rows } = await turso.execute({
-      sql: `SELECT ${ARTICLE_COLUMNS}
+      sql: `SELECT ${ARTICLE_COLUMNS}, ${SAVE_COUNT_COLUMN}
               FROM articles
              WHERE ${where.join(" AND ")}
           ORDER BY published_date DESC
@@ -405,6 +437,8 @@ function mapRowToArticle(row: Record<string, unknown>): Article {
     status: ((row.status as ArticleStatus) ?? "APPROVED") satisfies ArticleStatus,
     isHighlight: Number(row.is_highlight) === 1,
     highlightAt: (row.highlight_at as string) || null,
+    // Only present on queries that select SAVE_COUNT_COLUMN.
+    saveCount: row.save_count == null ? undefined : Number(row.save_count),
   };
 }
 
@@ -727,6 +761,54 @@ export async function deleteLinkedInFeedEntry(id: number): Promise<boolean> {
     args: [id],
   });
   return (result.rowsAffected ?? 0) > 0;
+}
+
+// ── For You: user interests ─────────────────────────────────────────────────
+
+/** The categories this reader has opted into. Empty set = not configured yet. */
+export async function getUserInterests(userId: string): Promise<Category[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: "SELECT category FROM user_interests WHERE user_id = ? ORDER BY category",
+    args: [userId],
+  });
+  return rows.map((r) => String(r.category) as Category);
+}
+
+/**
+ * Replace this user's interests with exactly `categories`.
+ *
+ * Delete-then-insert inside a transaction rather than diffing: the set is at
+ * most a handful of rows, and doing it atomically means a failure part-way
+ * can't leave the reader with half their old topics and half their new ones.
+ * Passing an empty array clears them, which is how "reset" works.
+ */
+export async function setUserInterests(
+  userId: string,
+  categories: Category[],
+): Promise<void> {
+  await ensureSchemaOnce();
+
+  // De-duplicate so a repeated category can't trip the composite primary key.
+  const unique = [...new Set(categories)];
+
+  const tx = await getTurso().transaction("write");
+  try {
+    await tx.execute({
+      sql: "DELETE FROM user_interests WHERE user_id = ?",
+      args: [userId],
+    });
+    for (const category of unique) {
+      await tx.execute({
+        sql: "INSERT INTO user_interests (user_id, category) VALUES (?, ?)",
+        args: [userId, category],
+      });
+    }
+    await tx.commit();
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  }
 }
 
 // ── Ingest run log ──────────────────────────────────────────────────────────
