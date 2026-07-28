@@ -60,10 +60,20 @@ export function UserNav() {
           </>
         ) : (
           <SignInButton mode="modal">
+            {/* Given a real button treatment rather than `linkStyle`. It used
+                to be pixel-identical to the Blog and Submit links — same size,
+                same 60%-opacity ink — so the one action on the page that we
+                actually want a reader to take read as tertiary chrome. */}
             <button
               type="button"
-              style={linkStyle}
-              className="hover:text-[#376ff4] transition-colors cursor-pointer"
+              style={{
+                ...linkStyle,
+                color: "#fff",
+                background: "#376ff4",
+                border: "1px solid #376ff4",
+                padding: "0.32rem 0.8rem",
+              }}
+              className="hover:brightness-110 transition-all cursor-pointer"
             >
               Sign in
             </button>

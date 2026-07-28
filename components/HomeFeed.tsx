@@ -7,6 +7,7 @@ import { GlassHeader } from "./GlassHeader";
 import { FeedLayout } from "./FeedLayout";
 import { Footer } from "./Footer";
 import { InterestPicker } from "./InterestPicker";
+import { WelcomeBanner } from "./WelcomeBanner";
 import { rankForYou } from "@/lib/ranking";
 import { type Article, type Category } from "@/lib/types";
 
@@ -153,6 +154,12 @@ export function HomeFeed({ articles }: { articles: Article[] }) {
       />
 
       <main style={{ flex: 1, overflowY: "auto", minWidth: 0 }} className="w-full">
+        {/* Signed-out visitors only, and only until dismissed. Suppressed on
+            the For You tab, where the contextual prompt below says the same
+            thing more specifically — stacking both reads as nagging and pushes
+            the actual headlines below the fold. */}
+        {!isForYou && <WelcomeBanner onPersonalise={() => setActive(FOR_YOU)} />}
+
         {isForYou &&
           (!isLoaded || !interestsLoaded ? null : isSignedIn ? (
             <InterestPicker
