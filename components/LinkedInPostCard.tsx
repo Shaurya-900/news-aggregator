@@ -115,6 +115,13 @@ export function LinkedInPostCard({
               color: "var(--ink)",
               display: "block",
               lineHeight: 1.25,
+              // The account name is arbitrary text in a card that renders as
+              // narrow as ~137px in the feed sidebar. "Entrepreneurship" alone
+              // measures 106px, and with the default `overflow-wrap: normal` an
+              // unbreakable word just paints straight past the card border
+              // rather than wrapping — the box stayed inside, only the ink
+              // escaped, which is why it doesn't show up as element overflow.
+              overflowWrap: "anywhere",
             }}
           >
             {post.author.name ?? "E-Cell"}
@@ -219,17 +226,23 @@ export function LinkedInPostCard({
         </a>
       )}
 
+      {/* flexWrap matters here: this card also renders in the feed's sidebar,
+          which is 24% of the viewport — about 158px at a 660px window. At that
+          width the row couldn't fit on one line, and because a flex item won't
+          shrink below its min-content width the link and its icon spilled out
+          past the card's right border instead of wrapping. */}
       <footer
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: "0.5rem",
+          flexWrap: "wrap",
+          gap: "0.35rem 0.5rem",
           borderTop: "1px solid var(--rule-soft)",
           paddingTop: "0.6rem",
         }}
       >
-        <span style={META_TEXT}>
+        <span style={{ ...META_TEXT, minWidth: 0 }}>
           {post.reactions !== null
             ? `${post.reactions} reaction${post.reactions === 1 ? "" : "s"}`
             : ""}
@@ -243,13 +256,14 @@ export function LinkedInPostCard({
             display: "inline-flex",
             alignItems: "center",
             gap: 4,
+            minWidth: 0,
             fontWeight: 600,
             textTransform: "uppercase",
             color: "#376ff4",
           }}
         >
-          View on LinkedIn
-          <ExternalLink style={{ width: 11, height: 11 }} />
+          <span style={{ minWidth: 0 }}>View on LinkedIn</span>
+          <ExternalLink style={{ width: 11, height: 11, flexShrink: 0 }} />
         </a>
       </footer>
     </article>

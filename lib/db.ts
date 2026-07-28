@@ -178,6 +178,18 @@ export async function ensureSchema(): Promise<void> {
     await turso.execute("ALTER TABLE feedback ADD COLUMN rating INTEGER");
   }
 
+  // Where the feedback came from: "submission" (the mandatory note attached to
+  // a user-written article) or "prompt" (the review pop-up that appears while
+  // reading). Both belong in the same analytics, but an unsolicited feature
+  // request and a required form field are different signals, so the admin
+  // panel labels them. Existing rows all predate the pop-up, so defaulting
+  // them to "submission" is accurate rather than merely convenient.
+  if (!feedbackColumns.has("source")) {
+    await turso.execute(
+      "ALTER TABLE feedback ADD COLUMN source TEXT NOT NULL DEFAULT 'submission'",
+    );
+  }
+
   // ── Curated LinkedIn feed ─────────────────────────────────────────────────
   // The posts shown in the "E-Cell on LinkedIn" modal and sidebar card.
   //
@@ -663,7 +675,33 @@ export async function adminCreatePost(
 export interface FeedbackAnalytics {
   average: number | null; // null when no rated feedback yet
   count: number; // number of rated submissions
-  items: { rating: number | null; message: string; created_at: string }[];
+  items: {
+    rating: number | null;
+    message: string;
+    created_at: string;
+    source: string;
+  }[];
+}
+
+/**
+ * Standalone site feedback from the review pop-up — no article attached.
+ *
+ * `message` is allowed to be empty: a reader who scores the site 9/10 and
+ * writes nothing has still told us something useful, and forcing a comment to
+ * capture a rating is exactly the kind of friction that stops people
+ * answering at all.
+ */
+export async function addSiteFeedback(input: {
+  userId?: string | null;
+  rating: number | null;
+  message: string;
+}): Promise<void> {
+  await ensureSchemaOnce();
+  await getTurso().execute({
+    sql: `INSERT INTO feedback (user_id, article_id, rating, message, source)
+          VALUES (?, NULL, ?, ?, 'prompt')`,
+    args: [input.userId ?? null, input.rating, input.message],
+  });
 }
 
 /**
@@ -679,7 +717,7 @@ export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
     "SELECT AVG(rating) AS average, COUNT(rating) AS count FROM feedback WHERE rating IS NOT NULL",
   );
   const { rows } = await turso.execute(
-    "SELECT rating, message, created_at FROM feedback ORDER BY created_at DESC LIMIT 200",
+    "SELECT rating, message, created_at, source FROM feedback ORDER BY created_at DESC LIMIT 200",
   );
 
   const averageRaw = agg.rows[0]?.average;
@@ -690,6 +728,7 @@ export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
       rating: r.rating == null ? null : Number(r.rating),
       message: String(r.message ?? ""),
       created_at: String(r.created_at ?? ""),
+      source: String(r.source ?? "submission"),
     })),
   };
 }

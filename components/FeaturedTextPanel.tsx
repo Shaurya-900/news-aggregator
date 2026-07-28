@@ -109,8 +109,10 @@ export function FeaturedTextPanel({ articles }: FeaturedTextPanelProps) {
           letterSpacing: "0.12em",
         }}
       >
-        <span className="uppercase text-white/60">
-          Editor's Picks
+        {/* min-w-0 + truncate: lets the label give way as the panel narrows so
+            the carousel controls beside it always stay on screen. */}
+        <span className="uppercase text-white/60 min-w-0 truncate">
+          Editor&apos;s Picks
         </span>
         <CarouselNav
           count={displayArticles.length}

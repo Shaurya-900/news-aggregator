@@ -142,7 +142,8 @@ export function DidYouKnowStrip() {
           letterSpacing: "0.12em",
         }}
       >
-        <span className="uppercase text-white/60">
+        {/* min-w-0 + truncate — see the note in CarouselNav. */}
+        <span className="uppercase text-white/60 min-w-0 truncate">
           Did You Know
         </span>
         <CarouselNav

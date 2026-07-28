@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ECellLogo } from "./ECellLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserNav } from "./UserNav";
-import { Search, X, ChevronDown } from "lucide-react";
+import { Search, X, ChevronDown, Sparkles } from "lucide-react";
+import { FOR_YOU } from "@/lib/types";
 
 interface GlassHeaderProps {
   query: string;
@@ -313,7 +314,19 @@ export function GlassHeader({
                   >
                     {section}
                   </span>
-                  <ChevronDown style={{ width: 11, height: 11 }} />
+                  {/* For You is a personalised view, not another topic filter.
+                      The sparkle distinguishes it at a glance; every other chip
+                      keeps the chevron. */}
+                  {section === FOR_YOU ? (
+                    // Nudged up: the label span carries 2px of padding-bottom
+                    // plus its 1.5px underline, so the flex row centres icons
+                    // against a box whose middle sits below the text's optical
+                    // centre. A downward chevron gets away with that; a
+                    // symmetrical sparkle reads as visibly low.
+                    <Sparkles style={{ width: 11, height: 11, position: "relative", top: "-2px" }} />
+                  ) : (
+                    <ChevronDown style={{ width: 11, height: 11 }} />
+                  )}
                 </span>
               </button>
             ))}
@@ -559,7 +572,14 @@ export function GlassHeader({
                 >
                   {section}
                 </span>
-                <ChevronDown style={{ width: 12, height: 12 }} />
+                {/* Mirrors the collapsed-scroll nav above: For You is a
+                    personalised view, not another topic filter. */}
+                {section === FOR_YOU ? (
+                  // Same optical nudge as the collapsed nav above.
+                  <Sparkles style={{ width: 12, height: 12, position: "relative", top: "-2px" }} />
+                ) : (
+                  <ChevronDown style={{ width: 12, height: 12 }} />
+                )}
               </span>
             </button>
           ))}

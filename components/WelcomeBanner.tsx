@@ -99,10 +99,18 @@ export function WelcomeBanner({ onPersonalise }: { onPersonalise: () => void }) 
           </button>
         </SignInButton>
 
-        <button type="button" onClick={onPersonalise} style={secondaryCta}>
-          <Sparkles size={13} aria-hidden="true" />
-          Personalise my feed
-        </button>
+        {/* This banner only ever renders for signed-out readers, so
+            "Personalise my feed" always needed an account. It used to just
+            switch tabs and show a *second* sign-in pitch — two clicks to reach
+            the same modal. Now it opens sign-in directly and pre-selects the
+            For You tab underneath, so the topic picker is already waiting when
+            the reader comes back from Clerk. */}
+        <SignInButton mode="modal">
+          <button type="button" onClick={onPersonalise} style={secondaryCta}>
+            <Sparkles size={13} aria-hidden="true" />
+            Personalise my feed
+          </button>
+        </SignInButton>
 
         <Link href="/submit" style={secondaryCta}>
           <PenLine size={13} aria-hidden="true" />

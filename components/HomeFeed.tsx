@@ -9,7 +9,7 @@ import { Footer } from "./Footer";
 import { InterestPicker } from "./InterestPicker";
 import { WelcomeBanner } from "./WelcomeBanner";
 import { rankForYou } from "@/lib/ranking";
-import { type Article, type Category } from "@/lib/types";
+import { FOR_YOU, type Article, type Category } from "@/lib/types";
 
 /**
  * The interactive half of the home page.
@@ -22,9 +22,6 @@ import { type Article, type Category } from "@/lib/types";
  * itself stays a cacheable Server Component that reads Turso directly, while
  * the parts that need onClick/onChange live down here in the client bundle.
  */
-
-/** Pseudo-category for the personalised tab. Not a real article category. */
-export const FOR_YOU = "For You";
 
 export function HomeFeed({ articles }: { articles: Article[] }) {
   const { isLoaded, isSignedIn } = useAuth();

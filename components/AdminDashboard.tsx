@@ -381,7 +381,34 @@ export function AdminDashboard({
                 <span style={{ flexShrink: 0, minWidth: "34px", textAlign: "center", fontFamily: "var(--font-label)", fontSize: "12px", fontWeight: 700, color: "#fff", background: f.rating != null ? "#376ff4" : "var(--ink-40)", padding: "2px 4px" }}>
                   {f.rating != null ? f.rating : "—"}
                 </span>
-                <span>{f.message}</span>
+                <span>
+                  {/* An unsolicited request from the review pop-up is a
+                      different signal from the note required on a submission,
+                      so they're labelled rather than pooled. */}
+                  {f.source === "prompt" && (
+                    <span
+                      style={{
+                        fontFamily: "var(--font-label)",
+                        fontSize: "9px",
+                        fontWeight: 700,
+                        letterSpacing: "0.1em",
+                        textTransform: "uppercase",
+                        color: "#376ff4",
+                        border: "1px solid var(--rule-soft)",
+                        padding: "1px 5px",
+                        marginRight: "0.45rem",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      Review
+                    </span>
+                  )}
+                  {f.message ? (
+                    f.message
+                  ) : (
+                    <em style={{ color: "var(--ink-40)" }}>Rating only — no comment left.</em>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

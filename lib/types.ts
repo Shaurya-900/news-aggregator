@@ -1,3 +1,12 @@
+/**
+ * Label for the personalised tab. Not a real article category — it's a view of
+ * the whole feed, re-ranked (see lib/ranking.ts).
+ *
+ * Lives here rather than in HomeFeed so GlassHeader can recognise the chip and
+ * mark it without importing from the component that imports GlassHeader.
+ */
+export const FOR_YOU = "For You";
+
 // Filter chips shown in the FilterCarousel. "All" is the catch-all view.
 export const CATEGORIES = ["All", "Funding", "AI", "Web3", "IPO", "Policy", "M&A", "Leadership"] as const;
 

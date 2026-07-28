@@ -7,6 +7,7 @@ import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
 import { SavedProvider } from "@/components/SavedProvider";
 import { BackToTop } from "@/components/BackToTop";
 import { FloatingLinkedInButton } from "@/components/FloatingLinkedInButton";
+import { FeedbackPrompt } from "@/components/FeedbackPrompt";
 import "./globals.css";
 
 /**
@@ -42,7 +43,11 @@ export const metadata: Metadata = {
  * dark-mode visitor never sees a white flash. Runs inline as the first thing
  * in <body>.
  */
-const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}catch(e){}})()`;
+// NB: the `try` block must be closed before `catch`. It wasn't, which made this
+// whole string a SyntaxError — so it never ran, and the saved theme was never
+// reapplied on load. Dark mode worked until you refreshed, then silently reset
+// to light (and the white-flash this exists to prevent happened every time).
+const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}})()`;
 
 export default function RootLayout({
   children,
@@ -67,6 +72,10 @@ export default function RootLayout({
             {children}
             <BackToTop />
             <FloatingLinkedInButton />
+            {/* Schedules itself for a random moment mid-visit; renders nothing
+                until then, and nothing at all on admin/auth routes or for
+                readers who have already answered. */}
+            <FeedbackPrompt />
             <Analytics />
             <SpeedInsights />
           </SavedProvider>
