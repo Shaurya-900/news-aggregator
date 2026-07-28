@@ -37,7 +37,12 @@ export function CarouselNav({
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    // shrink-0: both panels put this in a `justify-between` label bar next to a
+    // title. Without it the flex row gives ground as the window narrows and the
+    // controls get pushed out — the "next" arrow was landing past the right
+    // edge of the viewport and vanishing. The title truncates instead now; it's
+    // the thing that can afford to lose characters.
+    <div className="flex items-center gap-1.5 shrink-0">
       {onTogglePause && (
         <button
           type="button"
@@ -66,7 +71,11 @@ export function CarouselNav({
         <ChevronLeft size={15} strokeWidth={2.25} />
       </button>
 
-      <div className="flex gap-1 items-center">
+      {/* The dashes stay 3px tall — that's the design — but the *button* now
+          carries vertical padding so there's something to actually hit. They
+          were 8×3px hit areas, which on a touch screen is a coin toss; the
+          visual is unchanged. */}
+      <div className="flex items-center">
         {Array.from({ length: count }).map((_, i) => (
           <button
             key={i}
@@ -75,15 +84,25 @@ export function CarouselNav({
             aria-current={i === current}
             onClick={go(i)}
             style={{
-              height: "3px",
-              width: i === current ? "24px" : "8px",
-              backgroundColor: i === current ? "#376ff4" : "rgba(255,255,255,0.4)",
-              transition: "width 0.3s ease, background-color 0.3s ease",
+              display: "grid",
+              placeItems: "center",
+              height: "22px",
+              padding: "0 2px",
+              background: "none",
               border: "none",
               cursor: "pointer",
-              padding: 0,
             }}
-          />
+          >
+            <span
+              style={{
+                display: "block",
+                height: "3px",
+                width: i === current ? "24px" : "8px",
+                backgroundColor: i === current ? "#376ff4" : "rgba(255,255,255,0.4)",
+                transition: "width 0.3s ease, background-color 0.3s ease",
+              }}
+            />
+          </button>
         ))}
       </div>
 

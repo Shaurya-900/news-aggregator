@@ -1,3 +1,12 @@
+/**
+ * Label for the personalised tab. Not a real article category — it's a view of
+ * the whole feed, re-ranked (see lib/ranking.ts).
+ *
+ * Lives here rather than in HomeFeed so GlassHeader can recognise the chip and
+ * mark it without importing from the component that imports GlassHeader.
+ */
+export const FOR_YOU = "For You";
+
 // Filter chips shown in the FilterCarousel. "All" is the catch-all view.
 export const CATEGORIES = ["All", "Funding", "AI", "Web3", "IPO", "Policy", "M&A", "Leadership"] as const;
 
@@ -46,6 +55,10 @@ export interface Article {
   // True when the currently signed-in user has bookmarked this article. The API
   // sets this per-request; it is not a column on the articles table.
   saved?: boolean;
+  // How many readers in total have bookmarked this article — the engagement
+  // signal behind For You ranking. An aggregate over every user, deliberately
+  // NOT per-viewer, so it's safe to bake into the cached home page.
+  saveCount?: number;
 }
 
 export interface NewsResponse {

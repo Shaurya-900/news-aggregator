@@ -207,6 +207,24 @@ button.floating-linkedin-btn:hover {
   box-shadow: -6px 6px 18px rgba(55, 111, 244, 0.35);
 }
 
+/* Mobile: collapse to an icon-only tab.
+   With the label it measured 207px on a 375px screen — 55% of the viewport,
+   pinned over the feed, sitting on top of story text and completely covering
+   the centred "back to top" button (which it also outranks, z-index 99999 vs
+   40). Icon-only it's ~46px, clears the arrow entirely, and stops eating the
+   bottom of every article card. */
+@media (max-width: 639px) {
+  a.floating-linkedin-btn,
+  button.floating-linkedin-btn {
+    gap: 0;
+    padding: 0.65rem 0.8rem 0.65rem 0.85rem;
+  }
+  a.floating-linkedin-btn > span,
+  button.floating-linkedin-btn > span {
+    display: none;
+  }
+}
+
 /* Remove text stroke border on Gazette in dark mode */
 .dark .gazette-logo-text {
   -webkit-text-stroke: 0px transparent !important;
@@ -549,9 +567,51 @@ button.floating-linkedin-btn:hover {
   }
 }
 
-/* Constrain the Elfsight LinkedIn widget to prevent layout breaking */
-.elfsight-app-23133496-11ee-435f-a294-2f89971367ce {
-  max-width: 100%;
-  margin: 0 auto;
+/* ── Skeletons ──────────────────────────────────────────────────────────────
+   Placeholder blocks shown while the feed is still in flight. The highlight
+   sweeps across rather than pulsing, so it reads as "copy is being set" rather
+   than as something blinking for attention. Square corners and cobalt tints
+   keep it inside the gazette's vocabulary. */
+.gz-skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--rule-soft);
+}
+
+.gz-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(55, 111, 244, 0.18),
+    transparent
+  );
+  animation: gz-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes gz-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-skel::after {
+    animation: none;
+  }
+}
+
+/* Inline spinner for in-flight buttons (e.g. saving For You topics). */
+.gz-spin {
+  animation: gz-rotate 0.9s linear infinite;
+}
+
+@keyframes gz-rotate {
+  to {
+    transform: rotate(360deg);
+  }
 }
 

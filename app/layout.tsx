@@ -7,13 +7,35 @@ import { fraunces, sourceSerif, inter, unifraktur } from "@/app/fonts";
 import { SavedProvider } from "@/components/SavedProvider";
 import { BackToTop } from "@/components/BackToTop";
 import { FloatingLinkedInButton } from "@/components/FloatingLinkedInButton";
-import { LoadingProvider } from "@/components/LoadingProvider";
+import { FeedbackPrompt } from "@/components/FeedbackPrompt";
 import "./globals.css";
 
+/**
+ * Absolute base for every relative URL in metadata (og:image, canonical links).
+ * Social crawlers reject relative image paths, so without this the generated
+ * Open Graph cards would be advertised at a URL they can't resolve.
+ * VERCEL_PROJECT_PRODUCTION_URL is injected by Vercel; the override lets a
+ * custom domain win, and localhost keeps dev warning-free.
+ */
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "E-Cell News — Shiv Nadar University",
   description:
     "Startup news, funding rounds, and ecosystem updates — curated by the Shiv Nadar University Entrepreneurship Cell.",
+  openGraph: {
+    type: "website",
+    siteName: "E-Cell Gazette",
+    title: "E-Cell News — Shiv Nadar University",
+    description:
+      "Startup news, funding rounds, and ecosystem updates — curated by the Shiv Nadar University Entrepreneurship Cell.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 /**
@@ -21,7 +43,11 @@ export const metadata: Metadata = {
  * dark-mode visitor never sees a white flash. Runs inline as the first thing
  * in <body>.
  */
-const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}catch(e){}})()`;
+// NB: the `try` block must be closed before `catch`. It wasn't, which made this
+// whole string a SyntaxError — so it never ran, and the saved theme was never
+// reapplied on load. Dark mode worked until you refreshed, then silently reset
+// to light (and the white-flash this exists to prevent happened every time).
+const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}})()`;
 
 export default function RootLayout({
   children,
@@ -42,15 +68,17 @@ export default function RootLayout({
           <Script id="theme-init" strategy="beforeInteractive">
             {themeInitScript}
           </Script>
-          <LoadingProvider>
-            <SavedProvider>
-              {children}
-              <BackToTop />
-              <FloatingLinkedInButton />
-              <Analytics />
-              <SpeedInsights />
-            </SavedProvider>
-          </LoadingProvider>
+          <SavedProvider>
+            {children}
+            <BackToTop />
+            <FloatingLinkedInButton />
+            {/* Schedules itself for a random moment mid-visit; renders nothing
+                until then, and nothing at all on admin/auth routes or for
+                readers who have already answered. */}
+            <FeedbackPrompt />
+            <Analytics />
+            <SpeedInsights />
+          </SavedProvider>
         </body>
       </html>
     </ClerkProvider>

@@ -134,6 +134,25 @@ export async function ensureSchema(): Promise<void> {
   await turso.execute(
     "CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_posts (user_id, created_at DESC)",
   );
+  // The reverse direction: "how many people saved article X". Backs the
+  // engagement term in For You ranking, which counts saves per article across
+  // all users — the existing (user_id, ...) index can't answer that.
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_saved_article ON saved_posts (article_id)",
+  );
+
+  // ── For You: per-user topic interests ─────────────────────────────────────
+  // One row per (Clerk user, category) the reader has opted into. Clerk owns
+  // the profile, so as with saved_posts we store only the user id. The
+  // composite primary key makes "set my interests" idempotent.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS user_interests (
+        user_id    TEXT NOT NULL,
+        category   TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, category)
+      )`,
+  );
 
   // ── Feature 3: mandatory website feedback ─────────────────────────────────
   // Every user submission carries one required feedback message. article_id
@@ -159,6 +178,69 @@ export async function ensureSchema(): Promise<void> {
     await turso.execute("ALTER TABLE feedback ADD COLUMN rating INTEGER");
   }
 
+  // Where the feedback came from: "submission" (the mandatory note attached to
+  // a user-written article) or "prompt" (the review pop-up that appears while
+  // reading). Both belong in the same analytics, but an unsolicited feature
+  // request and a required form field are different signals, so the admin
+  // panel labels them. Existing rows all predate the pop-up, so defaulting
+  // them to "submission" is accurate rather than merely convenient.
+  if (!feedbackColumns.has("source")) {
+    await turso.execute(
+      "ALTER TABLE feedback ADD COLUMN source TEXT NOT NULL DEFAULT 'submission'",
+    );
+  }
+
+  // ── Curated LinkedIn feed ─────────────────────────────────────────────────
+  // The posts shown in the "E-Cell on LinkedIn" modal and sidebar card.
+  //
+  // Why a curated list rather than a scrape: LinkedIn answers HTTP 999 to any
+  // unauthenticated request for a profile or company page (verified against
+  // /in/, /recent-activity/, /school/ and /company/), and it blocks on IP and
+  // TLS fingerprint, so a Vercel function has no chance. Their *embed*
+  // endpoint, by contrast, serves a known post's full content happily. So we
+  // store the URNs an admin curates and hydrate each one through the embed
+  // endpoint at read time — see lib/linkedin-embed.ts.
+  //
+  // `urn` is the canonical id and the dedupe key. `position` lets an admin pin
+  // ordering; ties fall back to newest-added.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS linkedin_posts (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        urn        TEXT NOT NULL UNIQUE,
+        note       TEXT,
+        position   INTEGER NOT NULL DEFAULT 0,
+        added_by   TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+  );
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_linkedin_order ON linkedin_posts (position ASC, created_at DESC)",
+  );
+
+  // ── Ingest run log ────────────────────────────────────────────────────────
+  // One row per cron ingest. ingestFeeds() has always returned a per-feed
+  // error report and the route has always thrown it away into an HTTP response
+  // nobody reads — so a feed could 403 for weeks with no visible symptom
+  // beyond the feed quietly going stale. Persisting it makes that observable
+  // from the admin dashboard.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS ingest_runs (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        source           TEXT NOT NULL,
+        ok               INTEGER NOT NULL,
+        feeds_processed  INTEGER NOT NULL DEFAULT 0,
+        items_seen       INTEGER NOT NULL DEFAULT 0,
+        inserted         INTEGER NOT NULL DEFAULT 0,
+        skipped_existing INTEGER NOT NULL DEFAULT 0,
+        errors           TEXT,
+        duration_ms      INTEGER NOT NULL DEFAULT 0,
+        created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+      )`,
+  );
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_ingest_runs_time ON ingest_runs (created_at DESC)",
+  );
+
   // Ensure the upsert target and the ordering index exist. The unique index is
   // best-effort — it only fails if the table already holds duplicate URLs.
   try {
@@ -173,6 +255,32 @@ export async function ensureSchema(): Promise<void> {
   }
   await turso.execute(
     "CREATE INDEX IF NOT EXISTS idx_articles_published ON articles (published_date DESC)",
+  );
+
+  // Indexes matching how the app actually queries this table. `articles` only
+  // grows (the RSS cron adds hundreds of rows a day and nothing prunes), and
+  // every read below was previously answered by a full table scan plus a sort.
+  //
+  // Composite column order is "filter first, then sort": SQLite can only use
+  // the index for ORDER BY if the equality-filtered columns precede the sort
+  // column, so (status, published_date DESC) serves the feed query end to end
+  // — seek to the APPROVED range, then walk it already in date order, with no
+  // temp B-tree for the sort.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_status_published
+       ON articles (status, published_date DESC)`,
+  );
+  // getArticles() with sourceTypes/excludeSourceTypes (the blog page, the
+  // pending-submissions queue) filters on both columns.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_source_status
+       ON articles (source_type, status)`,
+  );
+  // getAllArticles() — the admin master list — orders by created_at, not
+  // published_date, so it gets no help from the indexes above.
+  await turso.execute(
+    `CREATE INDEX IF NOT EXISTS idx_articles_created
+       ON articles (created_at DESC)`,
   );
 }
 
@@ -236,6 +344,19 @@ export async function insertArticle(
 const ARTICLE_COLUMNS = `id, title, summary, source, url, published_date,
   category, categories, image_url, source_type, status, is_highlight, highlight_at`;
 
+/**
+ * How many readers have bookmarked each article — the engagement term in For
+ * You ranking (see lib/ranking.ts).
+ *
+ * It's an aggregate across all users, never "did *I* save this", so it stays
+ * safe to include in the statically cached home page. Backed by
+ * idx_saved_article. Written as a correlated subquery rather than a JOIN +
+ * GROUP BY so it composes with the existing WHERE/ORDER BY untouched; over the
+ * ~60 rows this query returns, the cost is negligible.
+ */
+const SAVE_COUNT_COLUMN = `(SELECT COUNT(*) FROM saved_posts sp
+     WHERE sp.article_id = articles.id) AS save_count`;
+
 export interface GetArticlesOptions {
   limit?: number;
   /** Only rows with this moderation status. Defaults to "APPROVED". */
@@ -282,7 +403,7 @@ export async function getArticles(
 
   try {
     const { rows } = await turso.execute({
-      sql: `SELECT ${ARTICLE_COLUMNS}
+      sql: `SELECT ${ARTICLE_COLUMNS}, ${SAVE_COUNT_COLUMN}
               FROM articles
              WHERE ${where.join(" AND ")}
           ORDER BY published_date DESC
@@ -328,6 +449,8 @@ function mapRowToArticle(row: Record<string, unknown>): Article {
     status: ((row.status as ArticleStatus) ?? "APPROVED") satisfies ArticleStatus,
     isHighlight: Number(row.is_highlight) === 1,
     highlightAt: (row.highlight_at as string) || null,
+    // Only present on queries that select SAVE_COUNT_COLUMN.
+    saveCount: row.save_count == null ? undefined : Number(row.save_count),
   };
 }
 
@@ -552,7 +675,33 @@ export async function adminCreatePost(
 export interface FeedbackAnalytics {
   average: number | null; // null when no rated feedback yet
   count: number; // number of rated submissions
-  items: { rating: number | null; message: string; created_at: string }[];
+  items: {
+    rating: number | null;
+    message: string;
+    created_at: string;
+    source: string;
+  }[];
+}
+
+/**
+ * Standalone site feedback from the review pop-up — no article attached.
+ *
+ * `message` is allowed to be empty: a reader who scores the site 9/10 and
+ * writes nothing has still told us something useful, and forcing a comment to
+ * capture a rating is exactly the kind of friction that stops people
+ * answering at all.
+ */
+export async function addSiteFeedback(input: {
+  userId?: string | null;
+  rating: number | null;
+  message: string;
+}): Promise<void> {
+  await ensureSchemaOnce();
+  await getTurso().execute({
+    sql: `INSERT INTO feedback (user_id, article_id, rating, message, source)
+          VALUES (?, NULL, ?, ?, 'prompt')`,
+    args: [input.userId ?? null, input.rating, input.message],
+  });
 }
 
 /**
@@ -568,7 +717,7 @@ export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
     "SELECT AVG(rating) AS average, COUNT(rating) AS count FROM feedback WHERE rating IS NOT NULL",
   );
   const { rows } = await turso.execute(
-    "SELECT rating, message, created_at FROM feedback ORDER BY created_at DESC LIMIT 200",
+    "SELECT rating, message, created_at, source FROM feedback ORDER BY created_at DESC LIMIT 200",
   );
 
   const averageRaw = agg.rows[0]?.average;
@@ -579,6 +728,218 @@ export async function getFeedbackAnalytics(): Promise<FeedbackAnalytics> {
       rating: r.rating == null ? null : Number(r.rating),
       message: String(r.message ?? ""),
       created_at: String(r.created_at ?? ""),
+      source: String(r.source ?? "submission"),
     })),
   };
+}
+
+// ── Curated LinkedIn feed ───────────────────────────────────────────────────
+
+export interface LinkedInFeedEntry {
+  id: number;
+  urn: string;
+  note: string | null;
+  position: number;
+  created_at: string;
+}
+
+/** The curated LinkedIn posts, in display order. */
+export async function getLinkedInFeedEntries(
+  limit = 25,
+): Promise<LinkedInFeedEntry[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `SELECT id, urn, note, position, created_at
+            FROM linkedin_posts
+           ORDER BY position ASC, created_at DESC
+           LIMIT ?`,
+    args: [limit],
+  });
+
+  return rows.map((r) => ({
+    id: Number(r.id),
+    urn: String(r.urn),
+    note: r.note == null ? null : String(r.note),
+    position: Number(r.position ?? 0),
+    created_at: String(r.created_at ?? ""),
+  }));
+}
+
+/**
+ * Add a curated post. Returns null when the URN is already in the feed, which
+ * the route surfaces as a 409 (same contract as adminCreatePost).
+ */
+export async function addLinkedInFeedEntry(input: {
+  urn: string;
+  note?: string | null;
+  position?: number;
+  addedBy?: string | null;
+}): Promise<number | null> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `INSERT INTO linkedin_posts (urn, note, position, added_by)
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT(urn) DO NOTHING
+          RETURNING id`,
+    args: [
+      input.urn,
+      input.note ?? null,
+      input.position ?? 0,
+      input.addedBy ?? null,
+    ],
+  });
+
+  return rows.length ? Number(rows[0].id) : null;
+}
+
+/** Remove a curated post. Returns false when the id wasn't in the feed. */
+export async function deleteLinkedInFeedEntry(id: number): Promise<boolean> {
+  await ensureSchemaOnce();
+  const result = await getTurso().execute({
+    sql: "DELETE FROM linkedin_posts WHERE id = ?",
+    args: [id],
+  });
+  return (result.rowsAffected ?? 0) > 0;
+}
+
+// ── For You: user interests ─────────────────────────────────────────────────
+
+/** The categories this reader has opted into. Empty set = not configured yet. */
+export async function getUserInterests(userId: string): Promise<Category[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: "SELECT category FROM user_interests WHERE user_id = ? ORDER BY category",
+    args: [userId],
+  });
+  return rows.map((r) => String(r.category) as Category);
+}
+
+/**
+ * Replace this user's interests with exactly `categories`.
+ *
+ * Delete-then-insert inside a transaction rather than diffing: the set is at
+ * most a handful of rows, and doing it atomically means a failure part-way
+ * can't leave the reader with half their old topics and half their new ones.
+ * Passing an empty array clears them, which is how "reset" works.
+ */
+export async function setUserInterests(
+  userId: string,
+  categories: Category[],
+): Promise<void> {
+  await ensureSchemaOnce();
+
+  // De-duplicate so a repeated category can't trip the composite primary key.
+  const unique = [...new Set(categories)];
+
+  const tx = await getTurso().transaction("write");
+  try {
+    await tx.execute({
+      sql: "DELETE FROM user_interests WHERE user_id = ?",
+      args: [userId],
+    });
+    for (const category of unique) {
+      await tx.execute({
+        sql: "INSERT INTO user_interests (user_id, category) VALUES (?, ?)",
+        args: [userId, category],
+      });
+    }
+    await tx.commit();
+  } catch (error) {
+    await tx.rollback();
+    throw error;
+  }
+}
+
+// ── Ingest run log ──────────────────────────────────────────────────────────
+
+export interface IngestRunInput {
+  /** Which pipeline ran — "rss" or "linkedin". */
+  source: string;
+  ok: boolean;
+  feedsProcessed?: number;
+  itemsSeen?: number;
+  inserted?: number;
+  skippedExisting?: number;
+  errors?: { feed: string; message: string }[];
+  durationMs?: number;
+}
+
+export interface IngestRun extends Required<Omit<IngestRunInput, "errors">> {
+  id: number;
+  errors: { feed: string; message: string }[];
+  created_at: string;
+}
+
+/**
+ * Record the outcome of one cron ingest.
+ *
+ * Deliberately never throws: a failure to write the *log* must not turn a
+ * successful ingest into a 500, and must not mask the real error when the
+ * ingest itself failed.
+ */
+export async function recordIngestRun(input: IngestRunInput): Promise<void> {
+  try {
+    await ensureSchemaOnce();
+    const turso = getTurso();
+    await turso.execute({
+      sql: `INSERT INTO ingest_runs
+              (source, ok, feeds_processed, items_seen, inserted,
+               skipped_existing, errors, duration_ms)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        input.source,
+        input.ok ? 1 : 0,
+        input.feedsProcessed ?? 0,
+        input.itemsSeen ?? 0,
+        input.inserted ?? 0,
+        input.skippedExisting ?? 0,
+        input.errors?.length ? JSON.stringify(input.errors) : null,
+        input.durationMs ?? 0,
+      ],
+    });
+
+    // Keep the log bounded. This table gets a row every few hours forever, and
+    // nothing else would ever clean it up.
+    await turso.execute(
+      "DELETE FROM ingest_runs WHERE created_at < datetime('now', '-30 days')",
+    );
+  } catch (error) {
+    console.error("Could not record ingest run:", error);
+  }
+}
+
+/** Most recent ingest runs, newest first — powers the admin health panel. */
+export async function getRecentIngestRuns(limit = 8): Promise<IngestRun[]> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: `SELECT id, source, ok, feeds_processed, items_seen, inserted,
+                 skipped_existing, errors, duration_ms, created_at
+            FROM ingest_runs
+        ORDER BY created_at DESC
+           LIMIT ?`,
+    args: [limit],
+  });
+
+  return rows.map((r) => {
+    let errors: { feed: string; message: string }[] = [];
+    if (r.errors) {
+      try {
+        errors = JSON.parse(String(r.errors));
+      } catch {
+        errors = [];
+      }
+    }
+    return {
+      id: Number(r.id),
+      source: String(r.source ?? ""),
+      ok: Number(r.ok) === 1,
+      feedsProcessed: Number(r.feeds_processed ?? 0),
+      itemsSeen: Number(r.items_seen ?? 0),
+      inserted: Number(r.inserted ?? 0),
+      skippedExisting: Number(r.skipped_existing ?? 0),
+      errors,
+      durationMs: Number(r.duration_ms ?? 0),
+      created_at: String(r.created_at ?? ""),
+    };
+  });
 }

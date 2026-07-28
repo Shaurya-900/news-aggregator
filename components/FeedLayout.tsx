@@ -136,8 +136,11 @@ export function FeedLayout({ articles }: FeedLayoutProps) {
             zIndex: 10,
           }}
         >
-          <div style={{ "--linkedin-fade-color": "var(--paper-deep)", marginBottom: "0.85rem" } as React.CSSProperties}>
-            <LatestLinkedInPost src="https://www.linkedin.com/embed/feed/update/urn:li:share:7484633100506001408" />
+          {/* Shows the newest post from the admin-curated LinkedIn feed
+              (Editor's Desk → LinkedIn Feed), so publishing to the sidebar
+              never means editing the layout. */}
+          <div style={{ marginBottom: "0.85rem" }}>
+            <LatestLinkedInPost />
           </div>
 
           <span style={SECTION_LABEL}>More Stories</span>

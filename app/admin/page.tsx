@@ -3,7 +3,9 @@ import { getUserId, isAdmin } from "@/lib/auth";
 import {
   getAllArticles,
   getFeedbackAnalytics,
+  getLinkedInFeedEntries,
   getPendingArticles,
+  getRecentIngestRuns,
 } from "@/lib/db";
 import { PageHeader } from "@/components/PageHeader";
 import { AdminDashboard } from "@/components/AdminDashboard";
@@ -44,10 +46,12 @@ export default async function AdminPage() {
     );
   }
 
-  const [pending, allPosts, feedback] = await Promise.all([
+  const [pending, allPosts, feedback, linkedIn, ingestRuns] = await Promise.all([
     getPendingArticles(),
     getAllArticles(),
     getFeedbackAnalytics(),
+    getLinkedInFeedEntries(100),
+    getRecentIngestRuns(8),
   ]);
 
   // Seamless single-scroll shell: the dashboard lays its panels out in two
@@ -65,6 +69,8 @@ export default async function AdminPage() {
           initialPending={pending}
           initialPosts={allPosts}
           initialFeedback={feedback}
+          initialLinkedIn={linkedIn}
+          initialIngestRuns={ingestRuns}
         />
       </div>
       <Footer />

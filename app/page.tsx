@@ -1,106 +1,38 @@
-"use client";
+import { getArticles } from "@/lib/db";
+import { HomeFeed } from "@/components/HomeFeed";
 
-import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence } from "framer-motion";
-import { GlassHeader } from "@/components/GlassHeader";
-import { FeedLayout } from "@/components/FeedLayout";
-import { Footer } from "@/components/Footer";
-import { useLoading } from "@/components/LoadingProvider";
-import { LoadingScreen } from "@/components/LoadingScreen";
-import { type Article, type Category } from "@/lib/types";
+// @libsql/client needs the Node.js runtime (not Edge).
+export const runtime = "nodejs";
 
-export default function Home() {
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [active, setActive] = useState<string>("All");
-  const [query, setQuery] = useState("");
-  const { isLoading: loading, setIsLoading: setLoading } = useLoading();
+/**
+ * Regenerate the page at most once every 5 minutes (matching the freshness the
+ * old /api/news Cache-Control header targeted). Between regenerations Vercel
+ * serves prebuilt HTML from the edge, so the overwhelming majority of visits
+ * cost zero Turso reads — which matters on a free database plan where the RSS
+ * cron is already adding hundreds of rows a day.
+ *
+ * Deliberately not force-dynamic: nothing on this page varies per user. The
+ * signed-in bits (bookmark state, the user menu) are client components that
+ * hydrate on top of this shared HTML.
+ */
+export const revalidate = 300;
 
-  useEffect(() => {
-    let cancelled = false;
+/**
+ * The feed, rendered on the server.
+ *
+ * This used to be a client component that mounted empty and fetched
+ * /api/news from a useEffect — a four-step waterfall on every visit (blank
+ * HTML → download JS → hydrate → *then* start the request). Reading Turso here
+ * collapses that: the articles are in the very first HTML response, so there's
+ * no blank-then-fill, no loading state to manage, and crawlers see the stories
+ * instead of an empty <div>.
+ *
+ * Errors are intentionally not caught. If Turso is unreachable during
+ * regeneration, Next keeps serving the last good copy of this page rather than
+ * caching a failure; anything it can't absorb surfaces through app/error.tsx.
+ */
+export default async function Home() {
+  const articles = await getArticles();
 
-    async function loadNews() {
-      const startTime = Date.now();
-      try {
-        const res = await fetch("/api/news");
-        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setArticles(data.articles ?? []);
-      } catch (error) {
-        console.error("Failed to load news:", error);
-      } finally {
-        const elapsed = Date.now() - startTime;
-        const delay = Math.max(2000 - elapsed, 0);
-        if (!cancelled) setTimeout(() => setLoading(false), delay);
-      }
-    }
-
-    loadNews();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const categories = useMemo(() => {
-    const rawCategories = articles.flatMap((a) => a.categories ?? []);
-    const uniqueCategories = Array.from(new Set(rawCategories)).filter(Boolean).sort();
-    return ["All", ...uniqueCategories];
-  }, [articles]);
-
-  useEffect(() => {
-    if (active !== "All" && !categories.includes(active)) {
-      setActive("All");
-    }
-  }, [categories, active]);
-
-  const filteredArticles = useMemo(() => {
-    const byCategory =
-      active === "All"
-        ? articles
-        : articles.filter((a) => a.categories?.includes(active as Category));
-
-    const q = query.trim().toLowerCase();
-    if (!q) return byCategory;
-
-    // Headline matches take priority, summary is a fallback
-    return byCategory.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        (a.summary && a.summary.toLowerCase().includes(q)),
-    );
-  }, [active, articles, query]);
-
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        // dvh tracks the *visible* viewport as mobile browser chrome shows/
-        // hides, so this fixed-height shell isn't cut off (or left with a gap)
-        // when the address bar collapses — the old 100vh did exactly that.
-        height: "100dvh",
-        overflow: "hidden",
-      }}
-    >
-      <AnimatePresence>
-        {loading && <LoadingScreen key="loading-screen" />}
-      </AnimatePresence>
-
-      <GlassHeader
-        query={query}
-        onQueryChange={setQuery}
-        activeCategory={active}
-        onCategoryChange={setActive}
-        categories={categories}
-        articleCount={filteredArticles.length}
-      />
-
-      <main
-        style={{ flex: 1, overflowY: "auto", minWidth: 0 }}
-        className="w-full"
-      >
-        <FeedLayout articles={filteredArticles} />
-        <Footer />
-      </main>
-    </div>
-  );
+  return <HomeFeed articles={articles} />;
 }
