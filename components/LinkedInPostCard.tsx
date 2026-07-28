@@ -100,7 +100,7 @@ export function LinkedInPostCard({
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            style={{ width: 32, height: 32, objectFit: "cover", flexShrink: 0 }}
+            style={{ width: 32, height: 32, objectFit: "cover", borderRadius: "50%", flexShrink: 0 }}
           />
         )}
         <div style={{ minWidth: 0 }}>
