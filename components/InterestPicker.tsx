@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Loader2, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES, type Category } from "@/lib/types";
+import { DigestSubscribeToggle } from "./DigestSubscribeToggle";
 
 /**
  * Topic chooser for the "For You" tab.
@@ -79,41 +80,44 @@ export function InterestPicker({
   // Settled state: a one-line reminder of what's being prioritised.
   if (!editing) {
     return (
-      <div
-        style={{
-          ...wrapper,
-          display: "flex",
-          alignItems: "center",
-          gap: "0.75rem",
-          flexWrap: "wrap",
-        }}
-      >
-        <span style={labelStyle}>Prioritising</span>
-        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-          {interests.map((c) => (
-            <span key={c} style={chipStyle(true)}>
-              {c}
-            </span>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={beginEditing}
+      <div style={wrapper}>
+        <div
           style={{
-            ...labelStyle,
-            marginLeft: "auto",
-            display: "inline-flex",
+            display: "flex",
             alignItems: "center",
-            gap: "0.35rem",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            color: "#376ff4",
+            gap: "0.75rem",
+            flexWrap: "wrap",
           }}
         >
-          <SlidersHorizontal size={13} aria-hidden="true" />
-          Change topics
-        </button>
+          <span style={labelStyle}>Prioritising</span>
+          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+            {interests.map((c) => (
+              <span key={c} style={chipStyle(true)}>
+                {c}
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={beginEditing}
+            style={{
+              ...labelStyle,
+              marginLeft: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.35rem",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              color: "#376ff4",
+            }}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            Change topics
+          </button>
+        </div>
+
+        <DigestSubscribeToggle interests={interests} />
       </div>
     );
   }

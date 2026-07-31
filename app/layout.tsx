@@ -8,20 +8,12 @@ import { SavedProvider } from "@/components/SavedProvider";
 import { BackToTop } from "@/components/BackToTop";
 import { FloatingLinkedInButton } from "@/components/FloatingLinkedInButton";
 import { FeedbackPrompt } from "@/components/FeedbackPrompt";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
-/**
- * Absolute base for every relative URL in metadata (og:image, canonical links).
- * Social crawlers reject relative image paths, so without this the generated
- * Open Graph cards would be advertised at a URL they can't resolve.
- * VERCEL_PROJECT_PRODUCTION_URL is injected by Vercel; the override lets a
- * custom domain win, and localhost keeps dev warning-free.
- */
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+// Absolute base for every relative URL in metadata (og:image, canonical
+// links) — social crawlers reject relative image paths.
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

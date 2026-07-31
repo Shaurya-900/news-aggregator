@@ -154,6 +154,28 @@ export async function ensureSchema(): Promise<void> {
       )`,
   );
 
+  // ── Weekly email digest subscriptions ──────────────────────────────────────
+  // One row per subscribed reader. The email is copied from Clerk at
+  // subscribe-time rather than looked up fresh at send-time, so a weekly cron
+  // sending to hundreds of readers doesn't need one Clerk API call per
+  // recipient — the tradeoff is that the address goes stale if they change
+  // their Clerk email without resubscribing, which is an acceptable cost here.
+  // unsubscribe_token is the capability the footer link in every email uses to
+  // remove a subscription with no sign-in required — clicking a link in an
+  // inbox should never demand a login.
+  await turso.execute(
+    `CREATE TABLE IF NOT EXISTS digest_subscriptions (
+        user_id           TEXT PRIMARY KEY,
+        email             TEXT NOT NULL,
+        unsubscribe_token TEXT NOT NULL UNIQUE,
+        created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+        last_sent_at      TEXT
+      )`,
+  );
+  await turso.execute(
+    "CREATE INDEX IF NOT EXISTS idx_digest_token ON digest_subscriptions (unsubscribe_token)",
+  );
+
   // ── Feature 3: mandatory website feedback ─────────────────────────────────
   // Every user submission carries one required feedback message. article_id
   // links it to the submitted article (nullable so standalone feedback is
@@ -848,6 +870,108 @@ export async function setUserInterests(
     await tx.rollback();
     throw error;
   }
+}
+
+// ── Weekly digest subscriptions ─────────────────────────────────────────────
+
+export interface DigestSubscription {
+  userId: string;
+  email: string;
+  unsubscribeToken: string;
+  lastSentAt: string | null;
+}
+
+/** Is this reader currently subscribed to the weekly digest? */
+export async function getDigestSubscription(
+  userId: string,
+): Promise<DigestSubscription | null> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute({
+    sql: "SELECT user_id, email, unsubscribe_token, last_sent_at FROM digest_subscriptions WHERE user_id = ?",
+    args: [userId],
+  });
+  if (!rows.length) return null;
+  const r = rows[0];
+  return {
+    userId: String(r.user_id),
+    email: String(r.email),
+    unsubscribeToken: String(r.unsubscribe_token),
+    lastSentAt: r.last_sent_at == null ? null : String(r.last_sent_at),
+  };
+}
+
+/**
+ * Subscribe (or re-subscribe) to the weekly digest.
+ *
+ * `ON CONFLICT ... DO UPDATE` rather than delete-then-insert: re-subscribing
+ * with a changed email must not hand out a fresh unsubscribe_token, since any
+ * copy of the digest already sitting in an old inbox would carry the previous
+ * token and silently stop being able to unsubscribe.
+ */
+export async function subscribeToDigest(
+  userId: string,
+  email: string,
+): Promise<void> {
+  await ensureSchemaOnce();
+  // 32 bytes of randomness in the unsubscribe link — guessable tokens would
+  // let anyone unsubscribe anyone else.
+  const token = crypto.randomUUID() + crypto.randomUUID();
+  await getTurso().execute({
+    sql: `INSERT INTO digest_subscriptions (user_id, email, unsubscribe_token)
+          VALUES (?, ?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET email = excluded.email`,
+    args: [userId, email, token],
+  });
+}
+
+/** Self-service unsubscribe from the signed-in settings UI. */
+export async function unsubscribeFromDigestByUserId(
+  userId: string,
+): Promise<void> {
+  await ensureSchemaOnce();
+  await getTurso().execute({
+    sql: "DELETE FROM digest_subscriptions WHERE user_id = ?",
+    args: [userId],
+  });
+}
+
+/**
+ * The one-click unsubscribe link in the email footer resolves here — no
+ * sign-in required, since demanding a login to leave a mailing list is exactly
+ * the kind of friction that turns into spam complaints instead.
+ */
+export async function unsubscribeFromDigestByToken(
+  token: string,
+): Promise<boolean> {
+  await ensureSchemaOnce();
+  const result = await getTurso().execute({
+    sql: "DELETE FROM digest_subscriptions WHERE unsubscribe_token = ?",
+    args: [token],
+  });
+  return (result.rowsAffected ?? 0) > 0;
+}
+
+/** Every active subscription, for the weekly cron to iterate. */
+export async function getAllDigestSubscriptions(): Promise<
+  DigestSubscription[]
+> {
+  await ensureSchemaOnce();
+  const { rows } = await getTurso().execute(
+    "SELECT user_id, email, unsubscribe_token, last_sent_at FROM digest_subscriptions",
+  );
+  return rows.map((r) => ({
+    userId: String(r.user_id),
+    email: String(r.email),
+    unsubscribeToken: String(r.unsubscribe_token),
+    lastSentAt: r.last_sent_at == null ? null : String(r.last_sent_at),
+  }));
+}
+
+export async function markDigestSent(userId: string): Promise<void> {
+  await getTurso().execute({
+    sql: "UPDATE digest_subscriptions SET last_sent_at = datetime('now') WHERE user_id = ?",
+    args: [userId],
+  });
 }
 
 // ── Ingest run log ──────────────────────────────────────────────────────────
